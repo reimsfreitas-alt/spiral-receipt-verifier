@@ -25,7 +25,7 @@ curl -fsS https://spiral-truth.vercel.app/api/truth/v1/dossier -o dossier.json
 node verify.js --public-key dossier.json receipt.json
 ```
 
-The command performs no network access itself. The API download is a separate operator action. A production receipt must contain `facts`, `request.payload_hash`, `receipt_id`, `issued_at`, and an Ed25519 `signature` using the `spiral.truth.receipt.v1.signature` domain. If the API response format differs, adapt the receipt export explicitly; do not relabel an illustrative fixture as production.
+The command performs no network access itself. The API download is a separate operator action. A native `/api/truth/v1/receipts` response is accepted as returned: it contains the canonical payload under `receipt`, plus top-level `hash`, `receipt_id`, `issued_at`, and Ed25519 `signature`. The legacy `facts` + `request.payload_hash` envelope is also supported. Both signature paths use the `spiral.truth.receipt.v1.signature` domain and the same signed material (`domain`, hash, receipt id, issue timestamp).
 
 You can also pin a raw public key directly:
 
