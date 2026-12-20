@@ -19,5 +19,7 @@
     "idempotency_key_hash": "sha256:fde14d31da2d28e0432d15957b4c8cbe5fbf01c024e5179fc8ce39bfb52ce5d5",
     "entity_hash": "sha256:3559f2ec3f0959b196b66dd13e627995480296cf82b5c7d564de3a2fea9ea7c8",
     "market": "SG"
-  }
+  },
+  "receipt_id": "rcpt_illustrative_pending_001",
+  "issued_at": "2026-12-20T00:00:00.000Z"
 }
