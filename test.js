@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const { verify, canonical, signingBytes } = require("./verify");
+const { verify, canonical, signingBytes, sha256hex } = require("./verify");
 const example = JSON.parse(fs.readFileSync(path.join(__dirname, "example-receipt.json"), "utf8"));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const keypair = crypto.generateKeyPairSync("ed25519");
@@ -32,6 +32,19 @@ test("valid SHA-256 + Ed25519 receipt is SIGNED_VERIFIED", () => {
   const r = verify(signedReceipt(), { key: crypto.createPublicKey({key:Buffer.concat([Buffer.from("302a300506032b6570032100","hex"),Buffer.from(publicHex,"hex")]),format:"der",type:"spki"}), keyId:"test-key-1" });
   assert.equal(r.ok, true);
   assert.equal(r.status, "SIGNED_VERIFIED");
+});
+
+test("native SPIRAL TRUTH API envelope verifies with the dossier-pinned Ed25519 key", () => {
+  const receiptId = "rcpt_production_shape_test";
+  const issuedAt = "2026-12-20T00:00:00.000Z";
+  const payload = { receipt_id: receiptId, status: "VERIFIED", issued_at: issuedAt, verdict: { authorized_vs_claimed: "MATCH" } };
+  const hash = "sha256:" + sha256hex(canonical(payload));
+  const envelope = { receipt_id: receiptId, issued_at: issuedAt, hash, receipt: payload, signature: { alg: "ed25519", key_id: "test-key-1", value: "" } };
+  envelope.signature.value = crypto.sign(null, signingBytes(envelope), keypair.privateKey).toString("base64url");
+  const pinned = { key: crypto.createPublicKey({ key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), Buffer.from(publicHex, "hex")]), format: "der", type: "spki" }), keyId: "test-key-1" };
+  assert.equal(verify(envelope, pinned).status, "SIGNED_VERIFIED");
+  const tampered = clone(envelope); tampered.receipt.verdict.authorized_vs_claimed = "MISMATCH";
+  assert.equal(verify(tampered, pinned).error, "HASH_MISMATCH");
 });
 
 test("one-byte payload tampering fails SHA-256 before signature verification", () => {
