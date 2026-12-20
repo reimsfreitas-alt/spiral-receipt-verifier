@@ -19,7 +19,7 @@ const rawEd25519PublicKey = (hex) => {
 };
 const signingBytes = (receipt) => Buffer.from([
   RECEIPT_DOMAIN,
-  receipt.request.payload_hash,
+  receipt.hash || receipt.request.payload_hash,
   receipt.receipt_id,
   receipt.issued_at
 ].join("\n"), "utf8");
@@ -39,13 +39,15 @@ function loadPinnedKey(value) {
 function verify(receipt, pinnedKey = null) {
   const bad = (reason, checks = []) => ({ ok: false, status: "INVALID", error: "INVALID_RECEIPT", reason, checks });
   if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) return bad("receipt is not an object");
-  if (!receipt.facts || typeof receipt.facts !== "object" || Array.isArray(receipt.facts)) return bad("facts is missing");
-  if (!receipt.request || typeof receipt.request !== "object" || !receipt.request.payload_hash) return bad("request.payload_hash is missing");
-  const canon = canonical(receipt.facts);
+  const productionEnvelope = receipt.receipt && typeof receipt.receipt === "object" && !Array.isArray(receipt.receipt) && typeof receipt.hash === "string";
+  const payload = productionEnvelope ? receipt.receipt : receipt.facts;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return bad("canonical receipt payload is missing");
+  if (!productionEnvelope && (!receipt.request || typeof receipt.request !== "object" || !receipt.request.payload_hash)) return bad("request.payload_hash is missing");
+  const canon = canonical(payload);
   const computed = sha256hex(canon);
-  const claimed = strip(receipt.request.payload_hash);
+  const claimed = strip(productionEnvelope ? receipt.hash : receipt.request.payload_hash);
   const checks = [{ name: "payload_hash matches canonical facts", ok: computed === claimed, claimed: "sha256:" + claimed, computed: "sha256:" + computed }];
-  if (receipt.request.event_id !== undefined) {
+  if (!productionEnvelope && receipt.request.event_id !== undefined) {
     const want = "eng_" + computed.slice(0, 32);
     checks.push({ name: "event_id derives from the hash", ok: receipt.request.event_id === want, claimed: receipt.request.event_id, computed: want });
   }
