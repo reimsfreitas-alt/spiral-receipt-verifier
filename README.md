@@ -1,42 +1,53 @@
 # spiral-receipt-verifier
 
-A tiny, dependency-free verifier for the receipt format described in
-[What a fail-closed evidence pipeline for AI agents looks like](https://spiral-assurance.vercel.app/en/architecture?ref=show-hn).
+Dependency-free Node.js CLI for canonical SHA-256 receipt integrity and Ed25519 signature verification. Uses only Node built-ins (`node:crypto`, `node:fs`); no network calls and no third-party dependencies.
 
-It recomputes SHA-256 over the canonical form of a receipt's `facts` (keys sorted, no whitespace) and compares it with `request.payload_hash`. If `request.event_id` is present, it also checks that it is `eng_` plus the first 32 hex characters of that hash.
+## States
 
-## Honest status
+- `PENDING`: canonical SHA-256 (and optional `event_id`) match, but no Ed25519 signature is present. This is integrity-only, not a signed proof.
+- `SIGNED_VERIFIED`: canonical SHA-256 and Ed25519 signature both verify against an operator-pinned public key.
+- `INVALID`: hash, event id, key id, or signature verification failed.
 
-- `example-receipt.json` is **illustrative**. All values are invented.
-- **No production receipt has been issued yet.** The pipeline is running, but no real purchase has passed through it.
-- A matching hash only shows that the hash fits the facts. A `PENDING` receipt is not a sealed proof: sealing is done offline by a human approver.
-- This is not a certification, an audit opinion or legal advice.
+The public key is a trust anchor: the verifier never trusts a key embedded only in the receipt. Supply the raw 32-byte Ed25519 public key as hex, or a JSON file containing the official dossier's `public_key_hex` and `key_id`.
 
-## Use
+## Terminal examples
 
-Node 18+ is enough. No install step.
+Illustrative fixture (expected `PENDING`; not production evidence):
 
-```
+```sh
 node verify.js example-receipt.json
-node verify.js --canonical example-receipt.json     # prints the canonical facts string
-cat example-receipt.json | node verify.js -
 ```
 
-Exit codes: `0` hash matches, `1` mismatch, `2` usage or parse error.
+Production workflow (first obtain the public dossier through the official API, then save its JSON response locally as `dossier.json`; save the actual receipt response as `receipt.json`):
 
-## Check it by hand, without this tool
-
+```sh
+curl -fsS https://spiral-truth.vercel.app/api/truth/v1/dossier -o dossier.json
+node verify.js --public-key dossier.json receipt.json
 ```
-node verify.js --canonical example-receipt.json | sha256sum
+
+The command performs no network access itself. The API download is a separate operator action. A production receipt must contain `facts`, `request.payload_hash`, `receipt_id`, `issued_at`, and an Ed25519 `signature` using the `spiral.truth.receipt.v1.signature` domain. If the API response format differs, adapt the receipt export explicitly; do not relabel an illustrative fixture as production.
+
+You can also pin a raw public key directly:
+
+```sh
+node verify.js --public-key <64-hex-character-ed25519-public-key> receipt.json
 ```
 
-Compare the output with `request.payload_hash` (without the `sha256:` prefix). Any SHA-256 tool works on the canonical string.
+## Canonicalization
+
+JSON object keys are sorted recursively and whitespace is omitted before SHA-256. Array order is preserved. The verifier checks `request.event_id` when present.
 
 ## Tests
 
+```sh
+npm test
 ```
-node --test
-```
+
+Tests generate an ephemeral Ed25519 keypair in memory. No private key is committed.
+
+## Production boundary
+
+`example-receipt.json` is illustrative and intentionally remains `PENDING`. The fixture does not represent a production transaction, a real customer, or an issued production receipt. A valid signature proves integrity and signing-key possession for the signed material; it does not prove the underlying business facts are true. This tool is not a certification, audit opinion, or legal advice.
 
 ## License
 
