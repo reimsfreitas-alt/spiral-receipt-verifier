@@ -1,0 +1,43 @@
+# spiral-receipt-verifier
+
+A tiny, dependency-free verifier for the receipt format described in
+[What a fail-closed evidence pipeline for AI agents looks like](https://spiral-assurance.vercel.app/en/architecture?ref=show-hn).
+
+It recomputes SHA-256 over the canonical form of a receipt's `facts` (keys sorted, no whitespace) and compares it with `request.payload_hash`. If `request.event_id` is present, it also checks that it is `eng_` plus the first 32 hex characters of that hash.
+
+## Honest status
+
+- `example-receipt.json` is **illustrative**. All values are invented.
+- **No production receipt has been issued yet.** The pipeline is running, but no real purchase has passed through it.
+- A matching hash only shows that the hash fits the facts. A `PENDING` receipt is not a sealed proof: sealing is done offline by a human approver.
+- This is not a certification, an audit opinion or legal advice.
+
+## Use
+
+Node 18+ is enough. No install step.
+
+```
+node verify.js example-receipt.json
+node verify.js --canonical example-receipt.json     # prints the canonical facts string
+cat example-receipt.json | node verify.js -
+```
+
+Exit codes: `0` hash matches, `1` mismatch, `2` usage or parse error.
+
+## Check it by hand, without this tool
+
+```
+node verify.js --canonical example-receipt.json | sha256sum
+```
+
+Compare the output with `request.payload_hash` (without the `sha256:` prefix). Any SHA-256 tool works on the canonical string.
+
+## Tests
+
+```
+node --test
+```
+
+## License
+
+MIT. See `LICENSE`.

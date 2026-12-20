@@ -1,0 +1,9 @@
+{
+  "name": "spiral-receipt-verifier",
+  "version": "0.1.0",
+  "description": "Dependency-free SHA-256 verifier for Spiral Assurance receipts (illustrative example included; no production receipt exists yet).",
+  "license": "MIT",
+  "bin": { "spiral-receipt-verifier": "verify.js" },
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" }
+}
