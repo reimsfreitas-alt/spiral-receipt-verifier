@@ -1,27 +1,44 @@
 #!/usr/bin/env node
 "use strict";
-// Standalone receipt verifier. No dependencies, no network.
-// Recomputes SHA-256 over the canonical form of `facts` (keys sorted, no whitespace) and compares it with
-// `request.payload_hash`. If `request.event_id` is present it also checks that it is "eng_" + the first 32 hex
-// characters of that hash. This proves the hash matches the facts; it does NOT prove the receipt is sealed.
-//
-// Usage:
-//   node verify.js receipt.json          verify a receipt file
-//   cat receipt.json | node verify.js -  verify from stdin
-//   node verify.js --canonical receipt.json   print the canonical facts string only
-// Exit codes: 0 = hash matches, 1 = mismatch, 2 = usage or parse error.
+// Dependency-free verifier for canonical Spiral receipts. No network access.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const path = require("node:path");
 
+const RECEIPT_DOMAIN = "spiral.truth.receipt.v1.signature";
 const canonical = (v) => v === null || typeof v !== "object" ? JSON.stringify(v)
   : Array.isArray(v) ? "[" + v.map(canonical).join(",") + "]"
     : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
 const sha256hex = (s) => crypto.createHash("sha256").update(s, "utf8").digest("hex");
 const strip = (h) => String(h || "").trim().toLowerCase().replace(/^sha256:/, "");
+const rawEd25519PublicKey = (hex) => {
+  const raw = Buffer.from(String(hex || "").replace(/^0x/i, ""), "hex");
+  if (raw.length !== 32) throw new Error("public key must be 32-byte Ed25519 hex");
+  // RFC 8410 SubjectPublicKeyInfo prefix for Ed25519.
+  return crypto.createPublicKey({ key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), raw]), format: "der", type: "spki" });
+};
+const signingBytes = (receipt) => Buffer.from([
+  RECEIPT_DOMAIN,
+  receipt.request.payload_hash,
+  receipt.receipt_id,
+  receipt.issued_at
+].join("\n"), "utf8");
 
-function verify(receipt) {
-  const bad = (reason) => ({ ok: false, error: "INVALID_RECEIPT", reason });
-  if (!receipt || typeof receipt !== "object") return bad("receipt is not an object");
+function loadPinnedKey(value) {
+  if (!value) return null;
+  let text = String(value);
+  if (fs.existsSync(text)) text = fs.readFileSync(path.resolve(text), "utf8").trim();
+  if (text.startsWith("{")) {
+    const dossier = JSON.parse(text);
+    if (dossier.public_key_hex) return { key: rawEd25519PublicKey(dossier.public_key_hex), keyId: dossier.key_id || dossier.signature?.key_id || null };
+    if (dossier.signature?.public_key_hex) return { key: rawEd25519PublicKey(dossier.signature.public_key_hex), keyId: dossier.signature.key_id || null };
+  }
+  return { key: rawEd25519PublicKey(text), keyId: null };
+}
+
+function verify(receipt, pinnedKey = null) {
+  const bad = (reason, checks = []) => ({ ok: false, status: "INVALID", error: "INVALID_RECEIPT", reason, checks });
+  if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) return bad("receipt is not an object");
   if (!receipt.facts || typeof receipt.facts !== "object" || Array.isArray(receipt.facts)) return bad("facts is missing");
   if (!receipt.request || typeof receipt.request !== "object" || !receipt.request.payload_hash) return bad("request.payload_hash is missing");
   const canon = canonical(receipt.facts);
@@ -32,24 +49,50 @@ function verify(receipt) {
     const want = "eng_" + computed.slice(0, 32);
     checks.push({ name: "event_id derives from the hash", ok: receipt.request.event_id === want, claimed: receipt.request.event_id, computed: want });
   }
-  return { ok: checks.every((c) => c.ok), status: receipt.status || null, seal_version: receipt.seal_version || null, checks, canonical: canon };
+  if (!checks.every((c) => c.ok)) return { ok: false, status: "INVALID", error: "HASH_MISMATCH", checks, canonical: canon };
+  const signature = receipt.signature || receipt.seal?.signature || null;
+  if (!signature) return { ok: true, status: "PENDING", checks, canonical: canon, note: "Hash is valid; no Ed25519 signature is present." };
+  if (!pinnedKey) return { ok: false, status: "INVALID", error: "PUBLIC_KEY_REQUIRED", checks, canonical: canon };
+  if (signature.alg !== "ed25519" || typeof signature.value !== "string" || typeof signature.key_id !== "string") {
+    return { ok: false, status: "INVALID", error: "SIGNATURE_INVALID", checks, canonical: canon };
+  }
+  if (pinnedKey.keyId && signature.key_id !== pinnedKey.keyId) {
+    return { ok: false, status: "INVALID", error: "KEY_ID_MISMATCH", checks, canonical: canon };
+  }
+  if (typeof receipt.receipt_id !== "string" || typeof receipt.issued_at !== "string") {
+    return { ok: false, status: "INVALID", error: "SIGNED_FIELDS_MISSING", checks, canonical: canon };
+  }
+  let signatureOk = false;
+  try {
+    signatureOk = crypto.verify(null, signingBytes(receipt), pinnedKey.key, Buffer.from(signature.value, "base64url"));
+  } catch { signatureOk = false; }
+  checks.push({ name: "Ed25519 signature verifies against pinned public key", ok: signatureOk, key_id: signature.key_id });
+  return signatureOk
+    ? { ok: true, status: "SIGNED_VERIFIED", checks, canonical: canon }
+    : { ok: false, status: "INVALID", error: "SIGNATURE_INVALID", checks, canonical: canon };
 }
 
 function main(argv) {
   const args = argv.slice(2);
   const onlyCanon = args.includes("--canonical");
-  const file = args.filter((a) => a !== "--canonical")[0];
-  if (!file) { console.error("usage: node verify.js [--canonical] <receipt.json | ->"); return 2; }
+  const keyIndex = args.indexOf("--public-key");
+  let keyArg = null;
+  if (keyIndex >= 0) { keyArg = args[keyIndex + 1]; if (!keyArg) { console.error("--public-key requires a key hex or dossier JSON file"); return 2; } }
+  const file = args.filter((a, i) => a !== "--canonical" && i !== keyIndex && i !== keyIndex + 1)[0];
+  if (!file) { console.error("usage: node verify.js [--public-key <raw-ed25519-hex|dossier.json>] <receipt.json|->"); return 2; }
   let receipt;
-  try { receipt = JSON.parse(fs.readFileSync(file === "-" ? 0 : file, "utf8")); } catch (e) { console.error("cannot read or parse JSON: " + e.message); return 2; }
-  const out = verify(receipt);
-  if (out.error) { console.error(out.error + ": " + out.reason); return 2; }
-  if (onlyCanon) { process.stdout.write(out.canonical); return 0; }
-  for (const c of out.checks) console.log((c.ok ? "OK       " : "MISMATCH ") + c.name + "\n  claimed:  " + c.claimed + "\n  computed: " + c.computed);
-  console.log(out.ok ? "\nRESULT: hash matches the facts." : "\nRESULT: MISMATCH.");
-  if (out.status === "PENDING") console.log("Note: status is PENDING (not sealed). A matching hash does not make this a sealed proof.");
-  return out.ok ? 0 : 1;
+  try { receipt = JSON.parse(fs.readFileSync(file === "-" ? 0 : file, "utf8")); }
+  catch (e) { console.error("cannot read or parse JSON: " + e.message); return 2; }
+  let pinnedKey = null;
+  try { pinnedKey = loadPinnedKey(keyArg); }
+  catch (e) { console.error("invalid public key: " + e.message); return 2; }
+  const out = verify(receipt, pinnedKey);
+  if (onlyCanon) { process.stdout.write(out.canonical || ""); return out.error ? 1 : 0; }
+  for (const c of out.checks || []) console.log((c.ok ? "OK       " : "MISMATCH ") + c.name);
+  if (out.error) { console.error("RESULT: " + out.error); return out.error === "HASH_MISMATCH" || out.error === "SIGNATURE_INVALID" || out.error === "KEY_ID_MISMATCH" ? 1 : 2; }
+  console.log("RESULT: " + out.status);
+  if (out.status === "PENDING") console.log("Hash valid; this receipt has no Ed25519 seal and is not signed proof.");
+  return 0;
 }
-
 if (require.main === module) process.exitCode = main(process.argv);
-module.exports = { verify, canonical, sha256hex };
+module.exports = { verify, canonical, sha256hex, rawEd25519PublicKey, signingBytes, RECEIPT_DOMAIN };
