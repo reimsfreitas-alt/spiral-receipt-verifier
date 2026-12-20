@@ -78,7 +78,7 @@ function main(argv) {
   const keyIndex = args.indexOf("--public-key");
   let keyArg = null;
   if (keyIndex >= 0) { keyArg = args[keyIndex + 1]; if (!keyArg) { console.error("--public-key requires a key hex or dossier JSON file"); return 2; } }
-  const file = args.filter((a, i) => a !== "--canonical" && i !== keyIndex && i !== keyIndex + 1)[0];
+  const file = args.filter((a, i) => a !== "--canonical" && !(keyIndex >= 0 && (i === keyIndex || i === keyIndex + 1)))[0];
   if (!file) { console.error("usage: node verify.js [--public-key <raw-ed25519-hex|dossier.json>] <receipt.json|->"); return 2; }
   let receipt;
   try { receipt = JSON.parse(fs.readFileSync(file === "-" ? 0 : file, "utf8")); }
