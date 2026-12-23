@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Change one character · Spiral receipt check</title>
+<style>
+body{margin:0;background:#0A0A0C;color:#F4F2EC;font:16px/1.65 system-ui,sans-serif}main{max-width:760px;margin:0 auto;padding:40px 20px}
+h1{font:500 34px/1.15 Georgia,serif;margin:0 0 10px}p{color:#A8A49A}textarea{width:100%;box-sizing:border-box;min-height:360px;background:#111216;color:#F4F2EC;border:1px solid rgba(201,169,97,.4);border-radius:6px;padding:14px;font:13px/1.55 ui-monospace,monospace}
+#out{margin-top:16px;padding:16px;border:1px solid rgba(201,169,97,.4);border-radius:6px;font:13px/1.7 ui-monospace,monospace;word-break:break-all;white-space:pre-wrap}
+.ok{color:#2ECC71}.bad{color:#E05A47}
+</style></head><body><main>
+<h1>Change one character.</h1>
+<p>This is an illustrative receipt; every value is invented. Edit any fact and watch the check. It runs in your browser and sends nothing.</p>
+<textarea id="in" spellcheck="false" aria-label="Receipt JSON"></textarea>
+<div id="out" role="status"></div>
+<p>A matching hash shows the hash fits the facts. It does not show who wrote them or when.</p>
+<script>
+const EXAMPLE = {"status": "PENDING", "seal_version": 2, "request": {"kind": "revenue.transition_proven", "payload_hash": "sha256:2371acdc9c803e9c2a292d828c774d6a08941914a0fcd55cb920fbece63c4c3d", "event_id": "eng_2371acdc9c803e9c2a292d828c774d6a", "actor": "reach-facts"}, "facts": {"source": "spiral-superbrain.revenue_ledger", "ledger_seq": 1, "ledger_hash": "sha256:0fad79199ae90df4514b7d6f207365606d4aeac9b9c3a590fac7eb0fefe63dcd", "ledger_prev_hash": null, "from_state": "DELIVERED", "to_state": "PROVEN", "evidence_key": "illustrative", "evidence_hash": "sha256:4f74bfccc7ae519b42b9f5214083005a3ee912f548b77d9495316bc247ce9894", "idempotency_key_hash": "sha256:fde14d31da2d28e0432d15957b4c8cbe5fbf01c024e5179fc8ce39bfb52ce5d5", "entity_hash": "sha256:3559f2ec3f0959b196b66dd13e627995480296cf82b5c7d564de3a2fea9ea7c8", "market": "SG"}};
+const canonical = (v) => v === null || typeof v !== "object" ? JSON.stringify(v)
+  : Array.isArray(v) ? "[" + v.map(canonical).join(",") + "]"
+    : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const box = document.getElementById("in"), out = document.getElementById("out");
+let turn = 0;
+async function check() {
+  const mine = ++turn;
+  let text, cls = "bad";
+  try {
+    const r = JSON.parse(box.value);
+    if (!r || !r.facts || typeof r.facts !== "object" || Array.isArray(r.facts) || !r.request || !r.request.payload_hash) throw new Error("facts or request.payload_hash is missing");
+    const computed = await hex(canonical(r.facts));
+    const claimed = String(r.request.payload_hash).trim().toLowerCase().replace(/^sha256:/, "");
+    const idOk = r.request.event_id === undefined || r.request.event_id === "eng_" + computed.slice(0, 32);
+    const ok = computed === claimed && idOk;
+    cls = ok ? "ok" : "bad";
+    text = (ok ? "MATCH: the hash fits the facts." : "MISMATCH: something changed.") + "\nclaimed:  " + claimed + "\ncomputed: " + computed;
+  } catch (e) { text = "Cannot check: " + e.message; }
+  if (mine === turn) { out.className = cls; out.textContent = text; }
+}
+box.value = JSON.stringify(EXAMPLE, null, 2);
+box.addEventListener("input", check);
+check();
+</script>
+</main></body></html>

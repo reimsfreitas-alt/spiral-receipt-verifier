@@ -5,6 +5,16 @@ A tiny, dependency-free verifier for the receipt format described in
 
 It recomputes SHA-256 over the canonical form of a receipt's `facts` (keys sorted, no whitespace) and compares it with `request.payload_hash`. If `request.event_id` is present, it also checks that it is `eng_` plus the first 32 hex characters of that hash.
 
+## Try to break it
+
+```
+node tamper.js
+```
+
+Or download `verify.html`, open it in a browser and change one character. It runs offline.
+
+The companion piece, a fail-closed gate for agent tool calls: [spiral-failclosed](https://github.com/reimsfreitas-alt/spiral-failclosed).
+
 ## Honest status
 
 - `example-receipt.json` is **illustrative**. All values are invented.
