@@ -53,3 +53,7 @@ node --test
 ## License
 
 MIT. See `LICENSE`.
+
+## Signed Spiral receipts
+
+`verify.html` also accepts `spiral.signed-receipt.v1` receipts: paste the whole response or the `signed_receipt` object. It recomputes the body hash and checks the Ed25519 signature against the keys pinned in the page (listed in `trusted-keys.json`). A key that is not pinned is reported as unknown, never as valid. The signature shows which key sealed the receipt and that nothing changed since; it does not show that the input data was true, and Ed25519 is not post-quantum.
