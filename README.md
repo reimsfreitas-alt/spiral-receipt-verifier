@@ -7,11 +7,13 @@ It recomputes SHA-256 over the canonical form of a receipt's `facts` (keys sorte
 
 ## Try to break it
 
+![The check catching a changed receipt](docs/caught.png)
+
 ```
 node tamper.js
 ```
 
-Or download `verify.html`, open it in a browser and change one character. It runs offline.
+Or download `verify.html`, open it in a browser and press a button or change one character. It runs offline.
 
 The companion piece, a fail-closed gate for agent tool calls: [spiral-failclosed](https://github.com/reimsfreitas-alt/spiral-failclosed).
 
