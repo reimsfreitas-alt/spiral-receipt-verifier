@@ -20,7 +20,7 @@ textarea{width:100%;min-height:520px;background:#111216;color:#F4F2EC;border:1px
 </style></head><body><main>
 <div class="eye">Spiral · receipt check</div>
 <h1>Try to cheat this receipt.</h1>
-<p>Press a button, or edit any character yourself. The check runs in your browser and sends nothing. The receipt is illustrative: every value is invented.</p>
+<p>Press a button, edit any character, or paste a signed Spiral receipt. The check runs in your browser and sends nothing. The receipt is illustrative: every value is invented.</p>
 <div class="tries" id="tries"></div>
 <div class="grid">
 <textarea id="in" spellcheck="false" aria-label="Receipt JSON"></textarea>
@@ -36,6 +36,23 @@ const canonical = (v) => v === null || typeof v !== "object" ? JSON.stringify(v)
   : Array.isArray(v) ? "[" + v.map(canonical).join(",") + "]"
     : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
 const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const TRUSTED = [];
+const unhex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+// Recibo assinado: o corpo bate com o hash e a assinatura vem de uma chave fixada nesta página.
+async function checkSigned(r) {
+  const { body, signature, ...header } = r;
+  const computed = await hex(canonical(body));
+  const out = (ok, title, why) => ({ ok, title, why, claimed: String(header.body_sha256), computed });
+  if (computed !== header.body_sha256) return out(false, "Caught.", "The receipt body changed after it was signed.");
+  const known = TRUSTED.find((k) => k.product === header.product && k.key_id === header.key_id);
+  if (!known) return out(false, "Unknown key.", "No pinned Spiral key matches this product and key id, so the signature proves nothing here.");
+  let good = false;
+  try {
+    const key = await crypto.subtle.importKey("raw", unhex(known.public_key_hex), { name: "Ed25519" }, false, ["verify"]);
+    good = await crypto.subtle.verify({ name: "Ed25519" }, key, Uint8Array.from(atob(signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(canonical(header)));
+  } catch (e) { return out(false, "Cannot check.", "This browser cannot verify Ed25519, or the signature is malformed."); }
+  return good ? out(true, "Signed and intact.", "Sealed by the pinned Spiral " + header.product + " key.") : out(false, "Caught.", "The signature does not fit this receipt.");
+}
 const $ = (id) => document.getElementById(id);
 const box = $("in");
 let turn = 0;
@@ -50,7 +67,11 @@ async function check() {
   const mine = ++turn;
   let ok = false, title, why, claimed = "", computed = "";
   try {
-    const r = JSON.parse(box.value);
+    let r = JSON.parse(box.value);
+    if (r && r.signed_receipt) r = r.signed_receipt;
+    if (r && r.schema === "spiral.signed-receipt.v1") {
+      ({ ok, title, why, claimed, computed } = await checkSigned(r));
+    } else {
     if (!r || !r.facts || typeof r.facts !== "object" || Array.isArray(r.facts) || !r.request || !r.request.payload_hash) throw new Error("facts or request.payload_hash is missing");
     computed = await hex(canonical(r.facts));
     claimed = String(r.request.payload_hash).trim().toLowerCase().replace(/^sha256:/, "");
@@ -58,6 +79,7 @@ async function check() {
     ok = computed === claimed && idOk;
     title = ok ? "It matches." : "Caught.";
     why = ok ? "The hash fits the facts." : computed === claimed ? "The event id was rewritten." : "Something changed after the hash was written.";
+    }
   } catch (e) { title = "Cannot check."; why = e.message; }
   if (mine !== turn) return;
   $("panel").className = ok ? "panel" : "panel bad";
