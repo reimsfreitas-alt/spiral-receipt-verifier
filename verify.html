@@ -39,6 +39,11 @@ const canonical = (v) => v === null || typeof v !== "object" ? JSON.stringify(v)
     : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
 const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const TRUSTED = [];
+TRUSTED.push(
+  // Chaves públicas lidas de /api/receipt-key de cada cockpit em 24/12/2026. SPU ainda não publica chave.
+  { product: "compress", key_id: "ed25519:e79b4463beaaffd0", public_key_hex: "4bbb75ff89f67839f5a616e9b2a31eacbbe088904027d49cae906f8bf7f0a73a" },
+  { product: "energy", key_id: "ed25519:094606711693a7ce", public_key_hex: "60ffdc3b4165abe1c9ccda904c2308eefd149582557a5d770548a911021c81dd" }
+);
 const unhex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
 // Recibo assinado: o corpo bate com o hash e a assinatura vem de uma chave fixada nesta página.
 async function checkSigned(r) {
