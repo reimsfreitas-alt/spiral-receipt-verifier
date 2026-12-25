@@ -39,3 +39,21 @@ test("Ledger: trilha válida confere; adulterações e pendências são pegas", 
   }
   assert.equal((await page([]).checkTrail(copy())).title, "Unknown key.");
 });
+
+test("atestado da testemunha: confere com a chave dela; adulterado é pego; ausente é dito", async () => {
+  const crypto = require("node:crypto");
+  const pair = crypto.generateKeyPairSync("ed25519");
+  const canon = (v) => v === null || typeof v !== "object" ? JSON.stringify(v) : Array.isArray(v) ? "[" + v.map(canon).join(",") + "]" : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+  const witness = { product: "witness", key_id: "w", public_key_hex: pair.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex") };
+  const attest = (p) => {
+    const s = { batch_sha256: crypto.createHash("sha256").update(canon(p.batch)).digest("hex"), object: "batch/" + String(p.batch.body.index).padStart(12, "0"), object_sha256: "0".repeat(64), schema: "spiral.witness.attestation.v1", stored_at: "2026-12-25T00:00:00.000Z" };
+    return { ...s, signature: crypto.sign(null, Buffer.from(canon(s)), pair.privateKey).toString("base64") };
+  };
+  const api = page(f.keys.concat(witness));
+  const trail = copy();
+  assert.match((await api.checkTrail(trail)).why, /not proven offline/);
+  for (const p of trail.proofs) p.attestation = attest(p);
+  assert.match((await api.checkTrail(trail)).why, /attests it stored every batch/);
+  trail.proofs[0].attestation.stored_at = "2020-01-01T00:00:00.000Z";
+  assert.equal((await api.checkTrail(trail)).ok, false);
+});
