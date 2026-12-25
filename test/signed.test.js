@@ -40,3 +40,15 @@ test("Truth: válido com duas assinaturas e só com Ed25519; adulterações são
   }
   assert.equal((await page([]).checkTruth(f.hybrid)).title, "Unknown key.");
 });
+for (const product of ["compress", "energy"]) {
+  test(product + ": híbrido do código do produto confere; adulteração e chave não fixada são pegas", async () => {
+    const f = fixture(product), api = page([f.key]);
+    assert.match((await api.checkSigned(f.hybrid)).why, /pinned Spiral .* Ed25519 and ML-DSA-65/);
+    assert.equal((await api.checkSigned(f.plain)).ok, true);
+    const { pq_signature, ...stripped } = f.hybrid;
+    for (const bad of [stripped, { ...f.hybrid, pq_signature: flip(pq_signature) }, { ...f.hybrid, body: { a: 2 } }]) assert.equal((await api.checkSigned(bad)).ok, false);
+    // Hoje a página fixa só a parte Ed25519: o híbrido fica "desconhecido" até a chave pós-quântica ser fixada.
+    const { pq_key_id, pq_public_key_hex, ...edOnly } = f.key;
+    assert.equal((await page([edOnly]).checkSigned(f.hybrid)).title, "Unknown key.");
+  });
+}
