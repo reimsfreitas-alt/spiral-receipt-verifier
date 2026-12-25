@@ -35,6 +35,29 @@ function verify(receipt) {
   return { ok: checks.every((c) => c.ok), status: receipt.status || null, seal_version: receipt.seal_version || null, checks, canonical: canon };
 }
 
+// Recibo de compra da Spiral (selo spiral-proof v1/v2). Chave pública lida de /spiral-proof/key em 25/12/2026.
+const PROOF_KEYS = [{ key_id: "k_3327ca70410db3c7", public_key_b64: "SiWG3/wjal36MEp1rqWIAb5MKFK7P+EVu1AD5WNlYn4=" }];
+const proofSealInput = (p) => {
+  const v2 = Number(p.seal_version) === 2;
+  const a = [v2 ? "spiral-proof/v2" : "spiral-proof/v1", Number(p.seq), p.event_id, p.product, p.kind, p.actor_hash, p.payload_hash, new Date(p.occurred_at).toISOString(), new Date(p.sealed_at).toISOString(), p.prev_hash];
+  if (v2) a.push(p.proof_id, p.label, p.summary ?? null, p.key_id);
+  return JSON.stringify(a);
+};
+// Recibo de compra: hash do selo e assinatura Ed25519 com chave fixada.
+function verifyPurchase(receipt, keys = PROOF_KEYS) {
+  const p = receipt.proof || {};
+  const computed = sha256hex(proofSealInput(p));
+  const known = keys.find((k) => k.key_id === p.key_id);
+  let signed = false;
+  if (known) {
+    const key = crypto.createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: Buffer.from(known.public_key_b64, "base64").toString("base64url") }, format: "jwk" });
+    signed = crypto.verify(null, Buffer.from(String(p.hash)), key, Buffer.from(String(p.signature).replace(/^ed25519:/, ""), "base64"));
+  }
+  const checks = [{ name: "hash matches the sealed fields", ok: computed === strip(p.hash), claimed: String(p.hash), computed: "sha256:" + computed },
+    { name: "signature by a pinned Spiral key", ok: signed, claimed: String(p.key_id), computed: known ? known.key_id : "no pinned key" }];
+  return { ok: checks.every((c) => c.ok), checks };
+}
+
 function main(argv) {
   const args = argv.slice(2);
   const onlyCanon = args.includes("--canonical");
@@ -42,6 +65,13 @@ function main(argv) {
   if (!file) { console.error("usage: node verify.js [--canonical] <receipt.json | ->"); return 2; }
   let receipt;
   try { receipt = JSON.parse(fs.readFileSync(file === "-" ? 0 : file, "utf8")); } catch (e) { console.error("cannot read or parse JSON: " + e.message); return 2; }
+  if (receipt && receipt.schema === "spiral.proof.receipt.v1") {
+    let got;
+    try { got = verifyPurchase(receipt); } catch (e) { console.error("INVALID_RECEIPT: " + e.message); return 2; }
+    for (const c of got.checks) console.log((c.ok ? "OK       " : "MISMATCH ") + c.name);
+    console.log(got.ok ? "\nRESULT: signed and intact." : "\nRESULT: MISMATCH.");
+    return got.ok ? 0 : 1;
+  }
   const out = verify(receipt);
   if (out.error) { console.error(out.error + ": " + out.reason); return 2; }
   if (onlyCanon) { process.stdout.write(out.canonical); return 0; }
@@ -52,4 +82,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv);
-module.exports = { verify, canonical, sha256hex };
+module.exports = { verify, verifyPurchase, canonical, sha256hex };

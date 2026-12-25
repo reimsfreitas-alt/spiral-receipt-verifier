@@ -1,0 +1,23 @@
+{
+  "schema": "spiral.proof.receipt.v1",
+  "proof": {
+    "seq": 1,
+    "proof_id": "prf_5054056d549abe00d9cabb1c",
+    "event_id": "purchase_944f386c2b1e05cbc2b98db498db15c1",
+    "product": "intent",
+    "kind": "purchase.fulfilled",
+    "actor_hash": "sha256:602aaa7cf2434ac7d0bcd4d65cd55d3fc8fd11441151b6d15179be50ccf9e5c7",
+    "payload_hash": "sha256:3e326057f89ee9c45fa31005b230b7bbef472642b26a39de7c798683be9f9fce",
+    "summary": "Compra confirmada e acesso liberado",
+    "occurred_at": "2026-12-25T19:16:41.273Z",
+    "sealed_at": "2026-12-25T19:16:41.284Z",
+    "prev_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "hash": "sha256:3ac3f56b2ec7f3415535ac1537e3a4b4b1d913ca7ee71901ad9e5630f8501979",
+    "signature": "ed25519:05e5VcV4k/xnZpRvshTw7tED6fFNjYc53vj7Zaa8HAX06XVBNjcoEkr3Mo2BTox9zsd2Y4YOWfft65vU3rZdDw==",
+    "key_id": "k_527a7bce890525fc",
+    "label": "LIVE",
+    "seal_version": 2,
+    "public_url": "https://spiralwealth.com.br/proof/prf_5054056d549abe00d9cabb1c"
+  },
+  "test_public_key_b64": "/xp3wNCQZviVx6qeBrHABPNWzpn9YQEzVsV1DNi9VRg="
+}

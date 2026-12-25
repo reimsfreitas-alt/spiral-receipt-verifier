@@ -96,6 +96,29 @@ async function checkSigned(r) {
   try { pqGood = mldsa65Verify(Uint8Array.from(atob(pq_signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(canonical(header)), unhex(known.pq_public_key_hex)); } catch (e) { pqGood = false; }
   return pqGood ? out(true, title, sealed + " Both signatures checked: Ed25519 and ML-DSA-65.") : out(false, "Caught.", "The post-quantum signature does not fit this receipt.");
 }
+// Recibo de compra da Spiral (selo spiral-proof v1/v2). Chave pública lida de /spiral-proof/key em 25/12/2026.
+const PROOF_KEYS = [{ key_id: "k_3327ca70410db3c7", public_key_b64: "SiWG3/wjal36MEp1rqWIAb5MKFK7P+EVu1AD5WNlYn4=" }];
+const proofSealInput = (p) => {
+  const v2 = Number(p.seal_version) === 2;
+  const a = [v2 ? "spiral-proof/v2" : "spiral-proof/v1", Number(p.seq), p.event_id, p.product, p.kind, p.actor_hash, p.payload_hash, new Date(p.occurred_at).toISOString(), new Date(p.sealed_at).toISOString(), p.prev_hash];
+  if (v2) a.push(p.proof_id, p.label, p.summary ?? null, p.key_id);
+  return JSON.stringify(a);
+};
+async function checkPurchase(p, keys = PROOF_KEYS) {
+  const computed = await hex(proofSealInput(p)), claimed = String(p.hash).replace(/^sha256:/, "");
+  const out = (ok, title, why) => ({ ok, title, why, claimed, computed });
+  if (computed !== claimed) return out(false, "Caught.", "The receipt changed after it was sealed.");
+  const known = keys.find((k) => k.key_id === p.key_id);
+  if (!known) return out(false, "Unknown key.", "No pinned Spiral key matches this receipt, so the signature proves nothing here.");
+  let good = false;
+  try {
+    const raw = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", raw(known.public_key_b64), { name: "Ed25519" }, false, ["verify"]);
+    good = await crypto.subtle.verify({ name: "Ed25519" }, key, raw(String(p.signature).replace(/^ed25519:/, "")), new TextEncoder().encode(p.hash));
+  } catch (e) { return out(false, "Cannot check.", "This browser cannot verify Ed25519, or the signature is malformed."); }
+  if (!good) return out(false, "Caught.", "The signature does not fit this receipt.");
+  return out(true, "Signed and intact.", "Purchase receipt " + p.proof_id + " (" + p.product + ", " + p.label + "), sealed " + p.sealed_at + " by the pinned Spiral key. Ed25519 only, no post-quantum signature.");
+}
 // Recibo do Spiral Truth (truth.reality_check.v1): mesmo hash e mesmos bytes assinados que o Truth usa.
 async function checkTruth(r) {
   const { receipt_id, hash, hash_algorithm, signature, signature_status, signature_ed25519: sig, signature_pq: pq, ...body } = r;
@@ -196,6 +219,8 @@ async function check() {
       ({ ok, title, why, claimed, computed } = await checkTrail(r));
     } else if (r && r.entry && r.entry.schema === "spiral.ledger.entry.v2") {
       ({ ok, title, why, claimed, computed } = await checkProof(r));
+    } else if (r && r.schema === "spiral.proof.receipt.v1" && r.proof) {
+      ({ ok, title, why, claimed, computed } = await checkPurchase(r.proof));
     } else if (r && r.schema === "spiral.signed-receipt.v1") {
       ({ ok, title, why, claimed, computed } = await checkSigned(r));
     } else {
