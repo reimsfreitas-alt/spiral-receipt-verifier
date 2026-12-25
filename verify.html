@@ -21,11 +21,18 @@ textarea{width:100%;background:var(--graphite);color:var(--ivory);border:0;paddi
 .hash{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}.hash i{font-style:normal;background:var(--stop);color:var(--obsidian)}
 details{margin-top:24px;border:1px solid var(--line)}summary{cursor:pointer;padding:14px 18px;color:var(--mute)}details p{padding:0 18px 14px}
 #keys{min-height:120px;border-top:1px solid var(--line)}
+.ledger{display:flex;flex-wrap:wrap;gap:1px;margin-top:32px;background:var(--line);border:1px solid var(--line)}.ledger div{flex:1 1 200px;background:var(--graphite);padding:18px;font-size:13px;color:var(--mute)}.ledger b{display:block;font-weight:400;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ivory);margin-bottom:6px}.ledger div.core{border-top:2px solid var(--gold)}.ledger .core b{color:var(--gold)}
 .limit{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:13px}
 </style></head><body><main>
 <div class="mark">Spiral</div>
 <h1>Receipt verification</h1>
 <p>Paste a signed receipt. It is checked in this browser against the public keys pinned in this page; nothing is sent. The receipt shown first is an illustration with invented values.</p>
+<div class="ledger" aria-label="Spiral Ledger">
+<div><b>Products</b>Each one signs its own receipt with two signatures.</div>
+<div class="core"><b>Spiral Ledger</b>One append-only book for all of them. It records hashes, never the content.</div>
+<div><b>Write-once anchor</b>Batches are sealed outside the book before anything is released.</div>
+<div><b>You</b>Paste a ledger proof or trail here and check it offline.</div>
+</div>
 <div class="tries" id="tries"></div>
 <div class="grid">
 <textarea id="in" spellcheck="false" aria-label="Receipt JSON"></textarea>
@@ -115,6 +122,40 @@ async function checkTruth(r) {
   try { pqGood = mldsa65Verify(b64(pq.value), bytes, unhex(known.pq_public_key_hex)); } catch (e) { pqGood = false; }
   return pqGood ? out(true, "Signed and intact.", sealed + " Both signatures checked: Ed25519 and ML-DSA-65.") : out(false, "Caught.", "The post-quantum signature does not fit this receipt.");
 }
+// Prova do Spiral Ledger: entrada -> caminho de Merkle -> lote assinado pelo livro. Offline; não consulta o cofre.
+async function checkProof(p) {
+  const { entry_sha256, ...entry } = p.entry || {};
+  const computed = await hex(canonical(entry));
+  const out = (ok, title, why) => ({ ok, title, why, claimed: String(entry_sha256), computed });
+  if (computed !== entry_sha256) return out(false, "Caught.", "The ledger entry changed after it was recorded.");
+  if (p.status !== "ANCHORED" || !p.batch) return out(false, "Not anchored.", "This entry had not been sealed when the proof was made. It authorizes nothing.");
+  const b = p.batch.body, path = Array.isArray(p.path) ? p.path : [];
+  let node = await hex("leaf\n" + entry_sha256), i = p.position, n = p.size, used = 0;
+  while (n > 1) {
+    if (i % 2 === 1) node = await hex("node\n" + path[used++] + node);
+    else if (i + 1 < n) node = await hex("node\n" + node + path[used++]);
+    i = Math.floor(i / 2); n = Math.ceil(n / 2);
+  }
+  if (used !== path.length || node !== b.merkle_root || p.size !== b.last_seq - b.first_seq + 1 || entry.seq !== b.first_seq + p.position) return out(false, "Caught.", "The entry does not belong to the sealed batch.");
+  const seal = await checkSigned(p.batch);
+  if (!seal.ok || p.batch.product !== "ledger-batch") return out(false, seal.ok ? "Caught." : seal.title, "Batch seal: " + seal.why);
+  if (p.receipt) {
+    const receipt = await checkSigned(p.receipt);
+    if (await hex(canonical(p.receipt)) !== entry.receipt_sha256 || !receipt.ok) return out(false, "Caught.", "The receipt shown is not the one recorded in the ledger. " + receipt.why);
+  }
+  return out(true, seal.title === "Fits your keys." ? "Fits your keys." : "Recorded in the ledger.", "Entry " + entry.seq + " (" + entry.product + ") is inside a sealed batch. " + seal.why + (p.receipt ? " The receipt itself also verifies." : " The receipt was not included."));
+}
+async function checkTrail(t) {
+  let last = null;
+  if (!Array.isArray(t.proofs) || !t.proofs.length) return { ok: false, title: "Cannot check.", why: "The trail has no proofs.", claimed: "", computed: "" };
+  for (const p of t.proofs) {
+    last = await checkProof(p);
+    if (!last.ok) return last;
+    if (p.entry.execution_id !== t.execution_id) return { ...last, ok: false, title: "Caught.", why: "A proof from another execution was placed in this trail." };
+  }
+  const yours = last.title === "Fits your keys.";
+  return { ...last, title: yours ? "Trail holds with your keys." : "Trail holds.", why: (yours ? "The keys were supplied by you, not pinned by Spiral. " : "") + t.proofs.length + " entries of execution " + t.execution_id + ", each inside a sealed batch. A trail can leave entries out: completeness is checked against the ledger itself." };
+}
 const $ = (id) => document.getElementById(id);
 const box = $("in");
 let turn = 0;
@@ -134,6 +175,10 @@ async function check() {
     if (r && r.receipt && r.receipt.schema === "truth.reality_check.v1") r = r.receipt;
     if (r && r.schema === "truth.reality_check.v1") {
       ({ ok, title, why, claimed, computed } = await checkTruth(r));
+    } else if (r && r.schema === "spiral.ledger.trail.v1") {
+      ({ ok, title, why, claimed, computed } = await checkTrail(r));
+    } else if (r && r.entry && r.entry.schema === "spiral.ledger.entry.v2") {
+      ({ ok, title, why, claimed, computed } = await checkProof(r));
     } else if (r && r.schema === "spiral.signed-receipt.v1") {
       ({ ok, title, why, claimed, computed } = await checkSigned(r));
     } else {
