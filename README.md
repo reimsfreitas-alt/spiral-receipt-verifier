@@ -19,8 +19,9 @@ The companion piece, a fail-closed gate for agent tool calls: [spiral-failclosed
 
 ## Honest status
 
-- `example-receipt.json` is **illustrative**. All values are invented.
-- **No production receipt has been issued yet.** The pipeline is running, but no real purchase has passed through it.
+- `example-receipt.json` remains a **synthetic hash-only example**.
+- receipts/spu-production-demonstration.json is a receipt returned by the SPU production signing endpoint and verified with the two pinned production public keys. Its signed body is explicitly DEMONSTRATION; it is not a transaction, payment, measurement, SPU issuance or customer record.
+- No real commercial SPU/Truth operation is asserted by this receipt. The Truth business-intake chain remains separate from this demonstration.
 - A matching hash only shows that the hash fits the facts. A `PENDING` receipt is not a sealed proof: sealing is done offline by a human approver.
 - This is not a certification, an audit opinion or legal advice.
 
@@ -56,4 +57,4 @@ MIT. See `LICENSE`.
 
 ## Signed Spiral receipts
 
-`verify.html` also accepts `spiral.signed-receipt.v1` receipts: paste the whole response or the `signed_receipt` object. It recomputes the body hash and checks the Ed25519 signature against the keys pinned in the page (listed in `trusted-keys.json`). A key that is not pinned is reported as unknown, never as valid. The signature shows which key sealed the receipt and that nothing changed since; it does not show that the input data was true, and Ed25519 alone is not post-quantum. Receipts that also carry an ML-DSA-65 signature (Truth, SPU, and Compress or Energy once enabled) have both checked. Until the post-quantum public key of a product is pinned here, such a receipt is reported as unknown unless you supply the key yourself, and the result then says so.
+`verify.html` also accepts `spiral.signed-receipt.v1` receipts: paste the whole response or the `signed_receipt` object. It recomputes the body hash and checks the Ed25519 signature against the keys pinned in the page (listed in `trusted-keys.json`). A key that is not pinned is reported as unknown, never as valid. The signature shows which key sealed the receipt and that nothing changed since; it does not show that the input data was true, and Ed25519 alone is not post-quantum. Current live pins: Truth and SPU Protocol have both public keys pinned; Compress and Exergy Cut have Ed25519 pinned and ML-DSA-65 not pinned. A key that is not pinned is never silently trusted. The included SPU receipt is checked entirely in this browser; the verifier page itself sends no network request.

@@ -14,7 +14,9 @@ function page(keys) {
   const element = () => ({ textContent: "", value: "", className: "", appendChild() {}, addEventListener() {} });
   const ctx = vm.createContext({ crypto: globalThis.crypto, TextEncoder, TextDecoder, atob, Uint8Array, Int32Array, Uint32Array, DataView, document: { getElementById: element, createElement: element, createTextNode: element } });
   vm.runInContext(scripts[0], ctx);
-  vm.runInContext(scripts[1].replace("const TRUSTED = [];", "const TRUSTED = " + JSON.stringify(keys) + ";") + "\nglobalThis.api = { checkSigned, checkTruth, checkProof, checkTrail };", ctx);
+  const app = scripts[1].replace(/const TRUSTED = \[[\s\S]*?\];(?=\s*let SUPPLIED = \[\];)/, "const TRUSTED = " + JSON.stringify(keys) + ";");
+  if (!app.includes("const TRUSTED = " + JSON.stringify(keys))) throw new Error("could not inject fixture pins");
+  vm.runInContext(app + "\nglobalThis.api = { checkSigned, checkTruth, checkProof, checkTrail };", ctx);
   return ctx.api;
 }
 const flip = (s) => (s[0] === "A" ? "B" : "A") + s.slice(1);
