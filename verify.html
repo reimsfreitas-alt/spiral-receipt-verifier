@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Spiral · Receipt verification</title>
 <style>
-:root{--obsidian:#090b10;--graphite:#11141a;--line:#262a33;--mute:#8d919b;--ivory:#eceae4;--gold:#d8ad63;--stop:#d9776a}
+:root{--obsidian:#0A0B0D;--graphite:#121418;--line:rgba(212,175,55,.28);--mute:#96989d;--ivory:#e9e7df;--gold:#D4AF37;--stop:#a83d37;--gold-soft:rgba(212,175,55,.12)}
 *{box-sizing:border-box}body{margin:0;background:var(--obsidian);color:var(--ivory);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:1040px;margin:0 auto;padding:56px 24px 72px}
 .mark{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
@@ -32,10 +32,57 @@ details{margin-top:24px;border:1px solid var(--line)}summary{cursor:pointer;padd
 .key-status td{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold)}
 .key-note{margin-top:14px;font-size:12px}
 
+
+main{max-width:1240px;padding:48px 28px 80px}
+h1{font-weight:350;letter-spacing:.015em}
+.intro{max-width:78ch}
+button{border-radius:1px;padding:12px 16px;letter-spacing:.025em;transition:border-color .16s ease,background .16s ease}
+button.primary{border-color:var(--gold);color:var(--gold);background:linear-gradient(180deg,rgba(212,175,55,.08),rgba(212,175,55,.025))}
+button.danger{border-color:rgba(168,61,55,.7);color:#e4a19a}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 16px}
+.airgap-seal{display:inline-flex;align-items:center;gap:10px;margin:18px 0 8px;padding:9px 13px;border:1px solid var(--line);background:var(--gold-soft);color:var(--gold);font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
+.airgap-seal:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.inspection{margin:26px 0 20px;padding:22px;border:1px solid var(--line);background:var(--graphite)}
+.inspection-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.inspection-heading h2,.key-status h2{margin:0;font-size:15px;font-weight:450;letter-spacing:.08em;text-transform:uppercase}
+.local-label{color:var(--mute);font:10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
+.inspection-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
+.inspect-card{min-width:0;padding:16px;border:1px solid var(--line);background:#0d0f12}
+.inspect-card.wide{grid-row:span 2}
+.inspect-label{margin-bottom:10px;color:var(--mute);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.inspect-card pre{max-height:360px;overflow:auto;margin:0;color:#d7d4ca;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+.digest{font:11px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.digest+.inspect-label{margin-top:18px}
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status-item{padding:12px;border:1px solid var(--line);background:#0d0f12}
+.status-item b{display:block;color:var(--mute);font-size:9px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+.status-item span{display:block;margin-top:6px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ivory);overflow-wrap:anywhere}
+.status-item[data-state="valid"] span{color:#d7c58d}
+.status-item[data-state="invalid"]{border-color:rgba(168,61,55,.72)}
+.status-item[data-state="invalid"] span{color:#f07870}
+.status-item[data-state="missing"] span,.status-item[data-state="unknown"] span{color:var(--mute)}
+.fail-closed{display:none;margin-top:12px;padding:13px 14px;border:1px solid rgba(168,61,55,.8);background:rgba(168,61,55,.08);color:#ef8179;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.025em}
+.fail-closed.visible{display:block}
+.chain-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid rgba(212,175,55,.12)}
+.chain-row:last-child{border-bottom:0}
+.chain-row b{font-size:10px;color:var(--mute);font-weight:500;letter-spacing:.13em;text-transform:uppercase}
+.chain-row span{font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.context-note{margin-top:10px;color:var(--mute);font-size:11px;line-height:1.5}
+#execution-context{margin-top:12px;max-height:180px}
+.key-status{background:var(--graphite);border-color:var(--line)}
+.key-status td{color:#d7c58d}
+.tries{display:none}
+.grid{border-color:var(--line);background:var(--line)}
+.panel{border-top-color:var(--gold)}
+.panel.bad{border-top-color:var(--stop)}
+#in{min-height:440px}
+@media(max-width:820px){.inspection-grid{grid-template-columns:1fr}.inspect-card.wide{grid-row:auto}.inspection{padding:16px}.inspection-heading{align-items:flex-start;flex-direction:column}}
 </style></head><body><main>
-<div class="mark">Spiral</div>
-<h1>Receipt verification</h1>
-<p>Verificação local no navegador. Nenhum dado é enviado. O receipt SPU pré-carregado é uma demonstração assinada pelas chaves de produção; não representa transação, pagamento, medição, emissão de SPU nem registro de cliente.</p>
+<div class="mark">SPIRAL · INSTITUTIONAL ASSURANCE</div>
+<h1>Receipt Verification</h1>
+<p class="intro">Verificação criptográfica local, determinística e fail-closed. O artefato híbrido carregado é uma demonstração SPU assinada por chaves públicas pinadas. O contexto bancário/tesouraria abaixo é sintético e ilustrativo: não representa instrução real, liquidação, pagamento, medição, emissão de SPU ou registro de cliente.</p>
+<div class="airgap-seal">100% Air-Gapped Browser Verification — Zero Network Calls</div>
 <div class="ledger" aria-label="Etapas de verificação">
 <div><b>01 · Hash canônico</b>Recalcular SHA-256 do corpo e comparar com o cabeçalho assinado.</div>
 <div class="core"><b>02 · Selo híbrido</b>Conferir Ed25519 e ML-DSA-65 sobre os mesmos bytes canônicos.</div>
@@ -51,7 +98,45 @@ details{margin-top:24px;border:1px solid var(--line)}summary{cursor:pointer;padd
 </tbody></table>
 <p class="key-note">“Pinned” significa que a chave pública está incorporada nesta página e é usada na verificação local. Não é certificação nem validação externa.</p>
 </section>
-<div class="tries" id="tries"></div>
+<div class="actions" aria-label="Verification controls">
+<button id="load-bank-sample" class="primary" type="button">Load Canonical Banking/Treasury Execution Sample</button>
+<button id="tamper-one-bit" class="danger" type="button">Simulate 1-Bit Payload Tamper</button>
+<button id="download-attestation" type="button">Download Verification Attestation (.json)</button>
+</div>
+<section class="inspection" aria-labelledby="inspection-title">
+  <div class="inspection-heading"><h2 id="inspection-title">Cryptographic Inspection</h2><span class="local-label">LOCAL COMPUTATION · NO SERVER</span></div>
+  <div class="inspection-grid">
+    <article class="inspect-card wide">
+      <div class="inspect-label">Canonical JCS Payload · Signed Body</div>
+      <pre id="canonical-payload" aria-label="Canonical JCS payload">Load a sample or paste a receipt to inspect its canonical payload.</pre>
+      <div class="inspect-label" style="margin-top:16px">Canonical Signed Header · Ed25519 + ML-DSA-65 input</div>
+      <pre id="canonical-header">—</pre>
+    </article>
+    <article class="inspect-card">
+      <div class="inspect-label">SHA-256 Digest</div>
+      <div class="inspect-label">Claimed</div><div class="digest" id="sha-claimed">—</div>
+      <div class="inspect-label">Recomputed</div><div class="digest" id="sha-computed">—</div>
+      <div class="status-item" id="hash-status" data-state="unknown" style="margin-top:12px"><b>Payload integrity</b><span>NOT CHECKED</span></div>
+    </article>
+    <article class="inspect-card">
+      <div class="inspect-label">Independent Signature Results</div>
+      <div class="status-grid">
+        <div class="status-item" id="ed-status" data-state="unknown"><b>Ed25519 · Classical</b><span>NOT CHECKED</span></div>
+        <div class="status-item" id="pq-status" data-state="unknown"><b>ML-DSA-65 · NIST FIPS 204</b><span>NOT CHECKED</span></div>
+      </div>
+      <div class="fail-closed" id="fail-closed" role="alert" aria-live="assertive"></div>
+    </article>
+    <article class="inspect-card">
+      <div class="inspect-label">Proof Chain · Demonstration Context</div>
+      <div class="chain-row"><b>Sequence · seq</b><span id="proof-seq">NOT PRESENT</span></div>
+      <div class="chain-row"><b>Previous Hash</b><span id="proof-prev-hash">NOT PRESENT</span></div>
+      <p class="context-note" id="proof-chain-note">No chain metadata loaded. Chain presence is distinct from a valid signature and external anchoring.</p>
+      <div class="inspect-label" style="margin-top:16px">Banking / Treasury Scenario Context</div>
+      <pre id="execution-context">No scenario context loaded.</pre>
+      <p class="context-note">Synthetic scenario fields are separate from the SPU signed body and are not cryptographically attested or ledger-anchored.</p>
+    </article>
+  </div>
+</section>
 <div class="grid">
 <textarea id="in" spellcheck="false" aria-label="Receipt JSON"></textarea>
 <div class="panel" id="panel" role="status" aria-live="polite">
@@ -72,6 +157,28 @@ const canonical = (v) => v === null || typeof v !== "object" ? JSON.stringify(v)
   : Array.isArray(v) ? "[" + v.map(canonical).join(",") + "]"
     : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
 const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const BANKING_TREASURY_CONTEXT = Object.freeze({
+  schema: "spiral.banking-treasury.execution-sample.v1",
+  status: "DEMONSTRATION_ONLY_NOT_EXECUTED",
+  execution: {
+    workflow: "Treasury settlement control and reconciliation",
+    instruction_id: "DEMO-TREASURY-EXEC-0001",
+    source_system: "DEMO-TREASURY",
+    destination_system: "DEMO-CLEARING",
+    operation: "SIMULATED_SETTLEMENT_RECONCILIATION",
+    execution_state: "NOT_EXECUTED",
+    amount_minor: null,
+    currency: null,
+    execution_authority: "NONE",
+    network_submission: false
+  },
+  proof_chain: {
+    seq: 1,
+    prev_hash: "0000000000000000000000000000000000000000000000000000000000000000",
+    provenance: "SYNTHETIC_GENESIS_PLACEHOLDER_NOT_LEDGER_ANCHORED"
+  },
+  notice: "Synthetic UI sample only. No bank account, payment, clearing instruction, settlement, customer, or production ledger is represented."
+});
 const TRUSTED = [
   {"product":"truth","key_id":"ed25519:d862d06d80109553","public_key_hex":"1c5b676253e1a5b0718184941e0d326d445e8d082795d7606619a1e63f242732","pq_key_id":"ml-dsa-65:96e854999f532ba3","pq_public_key_hex":"774a7fbc139bbfb0164c0e901c7209d086e09cedf26203355cebec2c49f60ad8b57f2e04f252daf2bf20956fd805ad96329a67a191dd73584b934f058a1f27453ddf13f96c33f562d22454e26267fe73e53259c07785de999c218401cfb2c23b8e47d94f8fc5e58287422251e67bd444cbe48d61c92ded90e9c82b5af1aa1db221e7d3d8394df1d41c7dc026ec68d52f63bf137cc6e1ce459e09d94af2b349c506ad33b4cbd4a4e95888abaa57147b5b60cab81204369955e236b78996cc20e51da824d1908b18c5ccebc3ed32d7e088b4b6fd023651442ed03f9438ed0b2c001920aba75ced7e9b2fff2d0d354bf4203fd4948e0da53f521e68735d1c2efbbc3aed3cc2d1a395c503c3753822fe62fad08c0c7d5bdb7eed96f1f6273e105b13ddd3e4709f1720f8d273505a97328f02fb12fbacf2530ed1bc8938111167a10ced2e4053febeed0ace93807c4b57a9c45e7154b2900b03ff733a7426b76b1096bd2167ed4875be748fe94af46731035feaf64e4a5e04f3e84fa6a22efe29f56bd7dfd802fbc465b03f625f83d636355d20dd7c2e1e17a2d3f9b23e3692ba74a075d5c87b4d906a1bc701ed368d0763a7d6ef7845fefd12e5f7d377a605bd0b4cecb0dad582ad54a8e19b6b7b23cb022d9307bf6544e6473529cd3748d885d100fe5cd9b942cb633a84a4f3a1d22e54d3cd505b35ed3cadeb77e1fa48215d7419130b62675cbb398bbfd5fc3d9fc015819629c346dd74b7459b0013d05ea17369733dac0180a43612580ad5ecf4999e5c7406e033ec42ca33dc1852122cfa884bcff79c674e696011d51c727efc48a02f0ffdaf4e136c2730bf9154aa4569220a5f16bf1da4ce1f1cf6a6b3ec50d64f8d56e9a2cc1dee613ffbf0c98c5c789470b49560d2fd8d1313fb882381f1a12642c7608ffb510deb22953af7cde11e877fb56cf680b9e006d5151012b516bf718e362e9ba68cb50ebdd85b6298e83991be3c79c4a3c6aa19db23a659e6395d8a99eea7eacec2930cb2c59c3789d6467b8ff67fa9329e27e9a0b56ac2b3bb6e01c84196f2e433b97142d22c740d8a76f59c3934fef2fc128605c9e73b34a5e0403a20d8ee66f45a74e15dae6f8ec37c572491b94c1c4b902aa845224201510b820785cf9f896e6dbc55865edec1d73952aa8bc517b1320acdb927d31967e87297b0ce541409a41dfc33c2ef85149a06c6997f93b27047790a43c764d3da9a25473b63001290402f54c9d320d3b55857cf30e10a13b9eccae15c33ccac758e39abefbddbba3d16016c4ee03884bdf1451b320c81504db5cec39ce4ec41350d90df0466fe9d018a8386002f3e048ed02e83e7a32f9d4578f8fb95354c5e760526ee93d1e585a90375e1711cf12a2694910279b2306fb1ab9a50afee159716ad25e61ec7e133b2665d66a9b12da6cfd547cb8149048eb5f528dbca998b16987e57e1b6f388e8bf0b56122c919a1d431c810fa8cbc437bb3831a801b7d9856856103ba1ea102e0bf489b167a033f2ee66449dddf80e665bed833d717a729262a1d6b651f1ad0452e5b1f227c079cd672c27494f0528ae1dcf74a958ed0f1347671d0eac6ecfa190c6378eb849359f736d939c02c5acb423af133152ecb06552deab10ca010b96e473688ae7e755ffd758beb59172a7bdef9312afb1f315020eb32563522180749b3b95b765d76cd32f8d1938eadadc7e74902619dfe961c0334929699e3e8bf70772db83e9423b7e9a28ee2a1052c3efeb82b83905e7e50c32f9d800b5f7dd578ca33bdf5966c05f5500c90497cefc09144653afb0eaada3ec33f6436b3d5bce8207c686fb14daa93458f409490a940eb479103c8b8c036c2dc9dceb7ad2d88344064a8416dfcbf2fa83f10e02ec6b345023d93d46c58eb0ddbb1e389a94aba9f70166c5786110015d1607e513f965a5445a74428d49cf60881f59dbbe0de7b79cb2bdeaead627fcc10b90a50c7090af999b5b902855b05ace08cf303f33b536b271fb94ba7b7ea3620ae0144ace0d2d623d22787056c1c6a2ca4fe9500edfda82b6ffb26e3dc717725e9edf86a491e44670e839ef2e3569477e73920d12a76f421037940ca2ccd9c8e8e0247847f7e7043d6368e8ce1374594f652ebc229771d5bc1a4c46e86f0888dfa215d695ee2fa2a9219d7c30218edc2ab19a6e29d9ff2590671c02d378de1876fec096ae6f20aaca0790e70b2d8f17023d0db18f52ed598baef01e14999b2839e43f3194e4168a71c6a1c5b68eaec78b893c474dd5cc29c18a584eb9a19b703ecc81b1eecc2f6e3cb54a80b6a5513c3a55225b6f001f74112c260262c46036f422d942a506b31abef84294104d7414ec2c87f21962c7f04152dceecfce4db4f0e110ba48f876bead2733be720d9132d15202c682229822c73c532ebaaa9bde646de4df6b322c53f39f0482fe12f302670717dbc5a66db6e9a1f5e0202f51f037aaad2480a7d4ef106ce6eaa8f827bd86d66c09c4063fb5966b4a4b57861404a08b9d5f1a9fa56c7fd7ce54a63b117c8fe0905d5f91c5f3f87b87b6d63fd2dd06edc8bd43c02ab0581308c848495cdd3b8452b2c755fc73d78f08c899f87419a89a0c3e25ab9202840df865fe4d6feb2f522d82c21b8891f6ea115a5500f8310fcefe41fd6b19a0c61ff983c69787fddedfbea62b1bddd2a18a450d5beeae0dac3d8be30ef72940f6d2a571237aaa883946d82da47809651fcaac93a87cc08c8985eb6a"},
   {"product":"spu","key_id":"ed25519:42abf3a3860065f8","public_key_hex":"47ab89af4edb8e948fa9d52075053fdb39adaa68235cb0e6b4208bd999dd0407","pq_key_id":"ml-dsa-65:72cf42649705aad7","pq_public_key_hex":"29dcc7c7c8d1b9e818e785fc8a1b15f8be147fcf5c01ef57a2fd7e4f62920da116f7ad56d4fb1922bc9425e686e6633efa9c84353dc067e10a989d20ed3af19d1fd1bb60798e8955d7eabc368517d8788ae82300d3b95021536684ee3ce95de91db0569ba0ef24cdacb89f972a43d92394566ff2d45eb56b1cc9d3f1076b7b933f2af250e6cc0463d43a215f65ba3b2bd0ddfd9a1c182d9c50e9eae9a2c238bbbd206dddabade07fc7cfb238aa636dcb29fe9ff4364e63945c31c5f63f4a21e6976e8f8c861beda8e9186ffa6aaae6e294eb34b4dc138348c2719c5d46ef910785efa91fb0ee36aa21b61511208a2e5d689be5c76a3c0568e838d1d49d9353d359e70258dc82aadc478bbb1a540f5d92dd8aa91fa778b069626b659cf3ad3ff1e523b9221ac5e31c569fdc350811fb6fe38e2b1d1acf389d9e25daf3500911f7b239705618133b9657b36f1e2f54c3c021ab870f4d86904f2bddf6a364ea47b5a8fdd36c79da5dae0adb0c634349f63c91109b00ef4d370e29c668c8bf8f7453f2fac1491862d3d824f68d170ba420140fcddbbcfca7ee27158c716454228593848e9cba45807f9b3f29ff3f7f7526eaf6c8504f92b882f44663431a551eee48b20c0e729d6bdb693eca56f8505cb309de6ea5b6cf37a8faccaef6b4efe18720f05f22ace82d33648c70694e46e293065d74e0f34ffd783289ad6d78026f3b098745734528d692549ea3c1ce46ff06de1a3e67716c6cd664e01fd7d8c6319b384e27539d0e498541f927a6831c03d21869770427670b03c7c1004934a08b52a61e4019137a09b710ee4ea6a8d1564ae30ee1c0f607adf414c0dfc601bacfed7fd1401b4b1c50f7e33e700ebe33b36f8feddc1ffd5cc9178db83f8bbb56de3375372493e31530fdd6ad22d1ec935e30c3b3fd1819380ca5cb8ec54e07d4452f4fb72517c0ee647e89b5425628b37e9fd3f66492b58e2672e3b2e5f942ec75100df1716676d0d260af11d16e6fc8a9f031b284305f0d5cc08552ab3123958a94af93f19f1b846a64571da6550530e6d5f83a256e771d22859f160c650ed9f95fa44b6e8f84f4a49ac019e6dfd4dca189d80d34e9884e95feff0c5006e696b54cf0669bb3398ad492518d18ee3aa1d37694e5d871229d77b232c8a04577b89d473bd93344801c1ca12a6c4d37d32389b234bce87058599996b6e24d899b5719f244566db7dc638204e13843bc2d75bfee72dec2387e53d7f4d092b83ada1a34ce795085b6ec9acb36aec26a556683af010f461e1168811e0222737ddcdb3ca6a54a4a1b6134171d7fefda1ebe202289f4e18bc2804d318def7646299fe97c4817044ce12fafcbf50643578926bdf36b6da7e677e02e5d755986a850e90bb285eff5b90831b2cacc8d87ab2b44cc287d59ececac903148ce624ba441818d9fae21793002118002792ec2275e97e686c09a82c87983acf207c375f96364e6745e40f18bf205aa48356a4aabe7f3e37669ff75e45da7c7bca1e33bb9cfbf74e9e6ce432e48ca6d7d1a7e5fed84306ae362c5a10a8fe04be81d9e22b04edde163981855ad51909582a37c31eebc2dc2c95323b6a9c2b9a23734ea71eaf995ae75e75952a88869681bd7dfa2e806fbb8d2cfb4d752fe8539d538155699b4ec4baad7fe4656fefc3a40db562b9635c774b379f9ad20d95f2b8876faee3c3ffdc8c730a53325e2bd97c8a4435161a77a38905b1004f45f827c310bcc27b3c4d6439a4e2c22255f970efb887bb71efd47c16546ee796c14a59fe3ce1b352b8112b802e3c62e1e22badb3748b16144dfb3856f52341b7c5b293c2646bc3c4640fa834db059cdba5dac8405be9676e2dfda4f50fc11f8ff391fd6ff94780d4015bea9c20fe25a0c5afe6ea857e371da558fa52a5faed07fee98aed0feaff16fd8f87a27255eb465f54683ba85218fc5b22df8a6800b20d646146cb96358a89fe306ca94c8c74f3a768a1046f72a9a4ed0cb229b4ef44ec93ce80260bacaecfcf835ce5a3dd06b2ec992f20a2f6540b3fd86a5619db46a3536da7d2fc0adc1d6133df2a2e1796cec15516c1556efc9e4446748c6f826e282197ff56494aedebb04eff45c641fda72170b6ccbd9fc217007bd3e5ed0dcd357f26bca09731eadf52b1e17780a33e72a47a2b445051fc8e48e083ba47f245e096ed021dca84a62c50e949ebbac85b1162aed4da4dbd604464ed83c19ef3c330ed58657d7a95281f711f9fd40986debc339faedbf65b3b1900d39ee7b3db7629165e667b5c9feba63df6faeff4aa20e1a53082fa3836aee25a6f2344d02e9aadb77015936a1eadc43db4668db4a9fdf981a66d98f36d51da97315f65d48e268055d35950a97a44c7cdb517e6439defe1fad30cd64963ccbb1973c67394de1e3a0bd55e78beb6e771fe7df016b0c0102e702e2b8dc0001a7fd816bfc02f83c75fb739a980e6a52f9948eab3d61a24ef8d47ea0c645cc6a00555ff04de66420b2051cbabad4928b167a56818b6471e59c6776c009e47684a1ac6472267ae3473c6c3bb657e2c0dbed300198acbd0faa5d6a7097a323010d934ec55342bbb27a41dd65d19039aac6a7132e10a49770f32070989ed6f1af0a38eb5067906e252eb7ab859b3d872c2fcf4076c0d2436e44345a0182fca2a89fe8c097a71386918f61bbdc138f24ded4fadeddb7efbc514b1315b493f49e17ca06f5fe7d658fdb390d2f1cd9d5770491357699f1a6b960468a"},
@@ -112,6 +219,182 @@ async function checkSigned(r) {
   try { pqGood = mldsa65Verify(Uint8Array.from(atob(pq_signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(canonical(header)), unhex(known.pq_public_key_hex)); } catch (e) { pqGood = false; }
   return pqGood ? out(true, title, sealed + " Both signatures checked: Ed25519 and ML-DSA-65.") : out(false, "Caught.", "The post-quantum signature does not fit this receipt.");
 }
+
+// Independently inspect hash, Ed25519 and ML-DSA-65 even when an earlier check fails.
+async function inspectHybridReceipt(r) {
+  const { body, signature, pq_signature, ...header } = r;
+  const computed = await hex(canonical(body));
+  const hashValid = computed === String(header.body_sha256 || "").toLowerCase();
+  const found = keyFor(header);
+  let edValid = null, pqValid = null;
+  let edReason = "No pinned Ed25519 key is available.";
+  let pqReason = "No pinned ML-DSA-65 key is available.";
+  if (found && found.key && found.key.public_key_hex && signature) {
+    try {
+      const rawKey = await crypto.subtle.importKey("raw", unhex(found.key.public_key_hex), { name: "Ed25519" }, false, ["verify"]);
+      edValid = await crypto.subtle.verify({ name: "Ed25519" }, rawKey, Uint8Array.from(atob(signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(canonical(header)));
+      edReason = edValid ? "Signature matches the pinned public key." : "Signature does not match the signed header.";
+    } catch (e) {
+      edValid = null;
+      edReason = "Ed25519 verification is unavailable in this browser or the signature is malformed.";
+    }
+  } else if (!signature) {
+    edReason = "No Ed25519 signature is present.";
+  }
+  if (found && found.key && found.key.pq_public_key_hex && found.key.pq_key_id === header.pq_key_id && header.pq_alg === "ML-DSA-65" && pq_signature) {
+    try {
+      pqValid = mldsa65Verify(Uint8Array.from(atob(pq_signature), (c) => c.charCodeAt(0)), new TextEncoder().encode(canonical(header)), unhex(found.key.pq_public_key_hex));
+      pqReason = pqValid ? "Signature matches the pinned ML-DSA-65 public key." : "Signature does not match the signed header.";
+    } catch (e) {
+      pqValid = false;
+      pqReason = "ML-DSA-65 signature is malformed or failed verification.";
+    }
+  } else if (!pq_signature) {
+    pqReason = "No ML-DSA-65 signature is present.";
+  } else if (!found || !found.key || !found.key.pq_public_key_hex || found.key.pq_key_id !== header.pq_key_id) {
+    pqReason = "No pinned ML-DSA-65 key matches this product and key ID.";
+  } else {
+    pqReason = "The declared post-quantum algorithm is not ML-DSA-65.";
+  }
+  return {
+    schema: "spu.verifier.crypto-inspection.v1",
+    hash: { valid: hashValid, claimed: String(header.body_sha256 || ""), computed },
+    ed25519: { valid: edValid, reason: edReason },
+    mldsa65: { valid: pqValid, reason: pqReason },
+    key_source: found ? (found.supplied ? "USER_SUPPLIED" : "PINNED") : "UNKNOWN",
+    product: header.product || null,
+    key_id: header.key_id || null,
+    pq_key_id: header.pq_key_id || null
+  };
+}
+let activeDemoContext = null;
+let lastInspection = null;
+let lastInspectedReceipt = null;
+function setInspectionStatus(id, label, state) {
+  const el = $(id);
+  el.dataset.state = state;
+  el.querySelector("span").textContent = label;
+}
+async function updateInspection(r, mine) {
+  try {
+    let receipt = r && r.signed_receipt ? r.signed_receipt : r;
+    const signed = receipt && receipt.schema === "spiral.signed-receipt.v1";
+    const payload = signed ? receipt.body : (receipt && receipt.facts ? receipt.facts : receipt);
+    const payloadText = payload && typeof payload === "object" ? canonical(payload) : "—";
+    $("canonical-payload").textContent = payloadText;
+    $("canonical-header").textContent = signed
+      ? canonical(Object.fromEntries(Object.entries(receipt).filter(([k]) => !["body","signature","pq_signature"].includes(k))))
+      : "This object does not expose a signed-receipt header.";
+    const chain = (activeDemoContext && activeDemoContext.proof_chain)
+      || (receipt && receipt.proof_chain)
+      || (receipt && receipt.body && receipt.body.proof_chain)
+      || (receipt && receipt.entry && receipt.entry.proof_chain)
+      || null;
+    $("proof-seq").textContent = chain && chain.seq !== undefined ? String(chain.seq) : "NOT PRESENT";
+    $("proof-prev-hash").textContent = chain && chain.prev_hash ? String(chain.prev_hash) : "NOT PRESENT";
+    $("proof-chain-note").textContent = activeDemoContext
+      ? "SYNTHETIC DEMO METADATA — not included in the SPU signed body and not ledger-anchored."
+      : (chain ? "Chain fields were present in the supplied object; this page does not infer external ledger anchoring." : "No seq / prev_hash fields are present in the supplied payload.");
+    $("execution-context").textContent = activeDemoContext ? canonical(activeDemoContext) : "No separate banking / treasury scenario context is attached to this receipt.";
+    if (signed) {
+      const result = await inspectHybridReceipt(receipt);
+      if (mine !== turn) return;
+      lastInspection = result;
+      lastInspectedReceipt = receipt;
+      $("sha-claimed").textContent = result.hash.claimed || "NOT PRESENT";
+      $("sha-computed").textContent = result.hash.computed || "NOT COMPUTED";
+      setInspectionStatus("hash-status", result.hash.valid ? "MATCH" : "HASH MISMATCH", result.hash.valid ? "valid" : "invalid");
+      setInspectionStatus("ed-status", result.ed25519.valid === true ? "VALID" : result.ed25519.valid === false ? "INVALID" : "NOT VERIFIED", result.ed25519.valid === true ? "valid" : result.ed25519.valid === false ? "invalid" : "unknown");
+      setInspectionStatus("pq-status", result.mldsa65.valid === true ? "VALID" : result.mldsa65.valid === false ? "INVALID" : "NOT VERIFIED", result.mldsa65.valid === true ? "valid" : result.mldsa65.valid === false ? "invalid" : "unknown");
+      const failed = [];
+      if (!result.hash.valid) failed.push("HASH MISMATCH");
+      if (result.ed25519.valid === false) failed.push("ED25519 INVALID");
+      if (result.mldsa65.valid === false) failed.push("ML-DSA-65 INVALID");
+      const fail = $("fail-closed");
+      if (failed.length) {
+        fail.textContent = "FAIL-CLOSED: " + failed.join(" | ");
+        fail.classList.add("visible");
+      } else if (result.hash.valid && result.ed25519.valid === true && result.mldsa65.valid === true) {
+        fail.textContent = "";
+        fail.classList.remove("visible");
+      } else {
+        fail.textContent = "FAIL-CLOSED: INCOMPLETE OR UNVERIFIED CRYPTOGRAPHIC EVIDENCE";
+        fail.classList.add("visible");
+      }
+    } else {
+      lastInspection = {
+        schema: "spu.verifier.crypto-inspection.v1",
+        hash: { valid: null, claimed: "", computed: "" },
+        ed25519: { valid: null, reason: "No signed SPU receipt was supplied." },
+        mldsa65: { valid: null, reason: "No signed SPU receipt was supplied." }
+      };
+      lastInspectedReceipt = receipt || null;
+      $("sha-claimed").textContent = "NOT PRESENT";
+      $("sha-computed").textContent = "NOT COMPUTED";
+      setInspectionStatus("hash-status", "NOT CHECKED", "unknown");
+      setInspectionStatus("ed-status", "NOT PRESENT", "missing");
+      setInspectionStatus("pq-status", "NOT PRESENT", "missing");
+      $("fail-closed").textContent = "FAIL-CLOSED: SIGNED RECEIPT / SIGNATURES NOT PRESENT";
+      $("fail-closed").classList.add("visible");
+    }
+  } catch (e) {
+    if (mine !== turn) return;
+    $("canonical-payload").textContent = "Unable to canonicalize this input: " + e.message;
+    $("canonical-header").textContent = "NOT AVAILABLE";
+    $("sha-claimed").textContent = "NOT AVAILABLE";
+    $("sha-computed").textContent = "NOT AVAILABLE";
+    setInspectionStatus("hash-status", "NOT VERIFIED", "unknown");
+    setInspectionStatus("ed-status", "NOT VERIFIED", "unknown");
+    setInspectionStatus("pq-status", "NOT VERIFIED", "unknown");
+    $("fail-closed").textContent = "FAIL-CLOSED: INSPECTION ERROR";
+    $("fail-closed").classList.add("visible");
+  }
+}
+function loadBankingTreasurySample() {
+  activeDemoContext = BANKING_TREASURY_CONTEXT;
+  box.value = JSON.stringify(EXAMPLE, null, 2);
+  check();
+}
+function simulateOneBitTamper() {
+  let receipt;
+  try { receipt = JSON.parse(box.value); }
+  catch (e) { $("verdict").textContent = "Cannot tamper: invalid JSON."; return; }
+  if (!receipt || receipt.schema !== "spiral.signed-receipt.v1" || typeof receipt.body_sha256 !== "string") {
+    $("verdict").textContent = "Load the canonical signed sample before running the 1-bit tamper test.";
+    return;
+  }
+  const index = receipt.body_sha256.search(/[13579bdf]/);
+  if (index < 0) { $("verdict").textContent = "No safe hexadecimal bit-flip position found."; return; }
+  const before = receipt.body_sha256;
+  receipt.body_sha256 = before.slice(0, index) + String.fromCharCode(before.charCodeAt(index) ^ 1) + before.slice(index + 1);
+  box.value = JSON.stringify(receipt, null, 2);
+  check();
+}
+async function downloadAttestation() {
+  const receipt = lastInspectedReceipt;
+  if (!receipt || !lastInspection) { $("verdict").textContent = "No verification result is available to export."; return; }
+  const report = {
+    schema: "spu.verification-attestation.v1",
+    protocol: { name: "SPU Protocol", verifier: "Spiral Receipt Verifier", standards: ["Ed25519", "ML-DSA-65 (NIST FIPS 204)"] },
+    generated_at_utc: new Date().toISOString(),
+    verification_mode: "AIR_GAPPED_BROWSER_LOCAL",
+    network_calls: 0,
+    result: lastInspection,
+    proof_chain_context: activeDemoContext ? activeDemoContext.proof_chain : null,
+    proof_chain_context_notice: activeDemoContext ? "Synthetic scenario metadata only; not part of the SPU signed body and not ledger-anchored." : "No external anchoring is asserted.",
+    receipt
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "verification-attestation-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 // Recibo de compra da Spiral (selo spiral-proof v1/v2). Chave pública lida de /spiral-proof/key em 25/12/2026.
 const PROOF_KEYS = [{ key_id: "k_3327ca70410db3c7", public_key_b64: "SiWG3/wjal36MEp1rqWIAb5MKFK7P+EVu1AD5WNlYn4=" }];
 const proofSealInput = (p) => {
@@ -225,10 +508,12 @@ function mark(el, value, other) {
 async function check() {
   const mine = ++turn;
   let ok = false, title, why, claimed = "", computed = "";
+  let inspected = null;
   try {
     let r = JSON.parse(box.value);
     if (r && r.signed_receipt) r = r.signed_receipt;
     if (r && r.receipt && r.receipt.schema === "truth.reality_check.v1") r = r.receipt;
+    inspected = r;
     if (r && r.schema === "truth.reality_check.v1") {
       ({ ok, title, why, claimed, computed } = await checkTruth(r));
     } else if (r && r.schema === "spiral.ledger.trail.v1") {
@@ -256,6 +541,7 @@ async function check() {
   $("panel").className = ok ? "panel" : "panel bad";
   $("verdict").textContent = title; $("why").textContent = why;
   mark($("claimed"), claimed, computed); mark($("computed"), computed, claimed);
+  await updateInspection(inspected, mine);
 }
 function load(change) {
   const receipt = JSON.parse(JSON.stringify(EXAMPLE));
@@ -263,21 +549,15 @@ function load(change) {
   box.value = JSON.stringify(receipt, null, 2);
   check();
 }
-for (const [label, change] of [
-  ["Alterar o corpo (teste de integridade)", (r) => { r.body.type = "ALTERED"; }],
-  ["Alterar a assinatura (teste de integridade)", (r) => { r.signature = "A" + r.signature.slice(1); }],
-  ["Restaurar o receipt", null],
-]) {
-  const b = Object.assign(document.createElement("button"), { type: "button", textContent: label, onclick: () => load(change) });
-  if (!change) b.className = "reset";
-  $("tries").appendChild(b);
-}
-box.addEventListener("input", check);
+$("load-bank-sample").addEventListener("click", loadBankingTreasurySample);
+$("tamper-one-bit").addEventListener("click", simulateOneBitTamper);
+$("download-attestation").addEventListener("click", downloadAttestation);
+box.addEventListener("input", () => { activeDemoContext = null; check(); });
 $("keys").addEventListener("input", () => {
   try { const list = JSON.parse($("keys").value || "[]"); SUPPLIED = Array.isArray(list) ? list.filter((k) => k && /^[0-9a-f]{64}$/.test(k.public_key_hex)) : []; }
   catch (e) { SUPPLIED = []; }
   check();
 });
-load();
+loadBankingTreasurySample();
 </script>
 </main></body></html>
