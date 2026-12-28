@@ -272,6 +272,7 @@ let lastInspection = null;
 let lastInspectedReceipt = null;
 function setInspectionStatus(id, label, state) {
   const el = $(id);
+  if (!el.dataset) el.dataset = {};
   el.dataset.state = state;
   const value = typeof el.querySelector === "function" ? el.querySelector("span") : null;
   if (value) value.textContent = label;
