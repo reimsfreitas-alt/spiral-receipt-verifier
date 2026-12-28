@@ -273,7 +273,14 @@ let lastInspectedReceipt = null;
 function setInspectionStatus(id, label, state) {
   const el = $(id);
   el.dataset.state = state;
-  el.querySelector("span").textContent = label;
+  const value = typeof el.querySelector === "function" ? el.querySelector("span") : null;
+  if (value) value.textContent = label;
+  else el.textContent = label;
+}
+function setFailClosed(message, visible) {
+  const el = $("fail-closed");
+  el.textContent = message;
+  el.className = visible ? "fail-closed visible" : "fail-closed";
 }
 async function updateInspection(r, mine) {
   try {
@@ -312,14 +319,11 @@ async function updateInspection(r, mine) {
       if (!result.hash.valid) failed.push("HASH MISMATCH");
       const fail = $("fail-closed");
       if (failed.length) {
-        fail.textContent = "FAIL-CLOSED: " + failed.join(" | ");
-        fail.classList.add("visible");
+        setFailClosed("FAIL-CLOSED: " + failed.join(" | "), true);
       } else if (result.hash.valid && result.ed25519.valid === true && result.mldsa65.valid === true) {
-        fail.textContent = "";
-        fail.classList.remove("visible");
+        setFailClosed("", false);
       } else {
-        fail.textContent = "FAIL-CLOSED: INCOMPLETE OR UNVERIFIED CRYPTOGRAPHIC EVIDENCE";
-        fail.classList.add("visible");
+        setFailClosed("FAIL-CLOSED: INCOMPLETE OR UNVERIFIED CRYPTOGRAPHIC EVIDENCE", true);
       }
     } else {
       lastInspection = {
@@ -334,8 +338,7 @@ async function updateInspection(r, mine) {
       setInspectionStatus("hash-status", "NOT CHECKED", "unknown");
       setInspectionStatus("ed-status", "NOT PRESENT", "missing");
       setInspectionStatus("pq-status", "NOT PRESENT", "missing");
-      $("fail-closed").textContent = "FAIL-CLOSED: SIGNED RECEIPT / SIGNATURES NOT PRESENT";
-      $("fail-closed").classList.add("visible");
+      setFailClosed("FAIL-CLOSED: SIGNED RECEIPT / SIGNATURES NOT PRESENT", true);
     }
   } catch (e) {
     if (mine !== turn) return;
@@ -346,8 +349,7 @@ async function updateInspection(r, mine) {
     setInspectionStatus("hash-status", "NOT VERIFIED", "unknown");
     setInspectionStatus("ed-status", "NOT VERIFIED", "unknown");
     setInspectionStatus("pq-status", "NOT VERIFIED", "unknown");
-    $("fail-closed").textContent = "FAIL-CLOSED: INSPECTION ERROR";
-    $("fail-closed").classList.add("visible");
+    setFailClosed("FAIL-CLOSED: INSPECTION ERROR", true);
   }
 }
 function loadBankingTreasurySample() {
