@@ -87,3 +87,9 @@ test("one-bit digest tamper independently invalidates SHA-256, Ed25519 and ML-DS
   assert.equal(result.ed25519.valid, false);
   assert.equal(result.mldsa65.valid, false);
 });
+
+test("banking/treasury context is visibly untrusted and excluded from signed verification", () => {
+  assert.ok(html.includes("SYNTHETIC ILLUSTRATIVE PAYLOAD (NON-EXECUTED / UNANCHORED DEMO)"));
+  assert.ok(html.includes("scenario_context_authenticated: false"));
+  assert.ok(html.includes("The SPU signatures authenticate only the SPU demonstration receipt, never this banking/treasury illustration."));
+});
