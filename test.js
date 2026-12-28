@@ -53,10 +53,10 @@ const verifierHtml = fs.readFileSync(path.join(__dirname, "receipt-verifier.html
 
 test("institutional verifier exposes the offline audit controls and inspection panels", () => {
   assert.ok(verifierHtml.includes("Load Canonical Banking/Treasury Execution Sample"));
-  assert.ok(verifierHtml.includes("Simulate 1-Bit Payload Tamper"));
+  assert.ok(verifierHtml.includes("Simulate 1-Bit Signed-Header Tamper"));
   assert.ok(verifierHtml.includes("Download Verification Attestation (.json)"));
   assert.ok(verifierHtml.includes("Canonical JCS Payload"));
-  assert.ok(verifierHtml.includes("100% Air-Gapped Browser Verification — Zero Network Calls"));
+  assert.ok(verifierHtml.includes("100% Client-Side Air-Gapped Verification · No Network Calls · Zero Data Leakage"));
   assert.ok(verifierHtml.includes("NIST FIPS 204"));
 });
 
