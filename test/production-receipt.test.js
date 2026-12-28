@@ -62,5 +62,6 @@ test("pins are explicit and do not overstate unconfigured PQC products", () => {
   assert.match(html, /<tr><th>SPU Protocol<\/th><td>pinned<\/td><td>pinned<\/td><\/tr>/);
   assert.match(html, /<tr><th>Compress<\/th><td>pinned<\/td><td>not pinned<\/td><\/tr>/);
   assert.match(html, /<tr><th>Exergy Cut<\/th><td>pinned<\/td><td>not pinned<\/td><\/tr>/);
-  assert.doesNotMatch(html, /FIPS 203|FIPS 204|FIPS 205|NIST-certified|certified by NIST/i);
+  assert.match(html, /ML-DSA-65 · NIST FIPS 204/);
+  assert.doesNotMatch(html, /NIST-certified|certified by NIST/i);
 });
