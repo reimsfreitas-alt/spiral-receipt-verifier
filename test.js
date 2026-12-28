@@ -62,8 +62,8 @@ test("institutional verifier exposes the offline audit controls and inspection p
 
 test("institutional verifier remains self-contained and blocks external resources", () => {
   assert.match(verifierHtml, /Content-Security-Policy[^>]*default-src 'none'/i);
-  assert.doesNotMatch(verifierHtml, /<script\\b[^>]*\\bsrc\\s*=/i);
-  assert.doesNotMatch(verifierHtml, /<link\\b[^>]*\\bhref\\s*=/i);
+  assert.doesNotMatch(verifierHtml, /<script\b[^>]*\bsrc\s*=/i);
+  assert.doesNotMatch(verifierHtml, /<link\b[^>]*\bhref\s*=/i);
 });
 
 test("one-bit tamper reports independent hash and hybrid signature failures", () => {
