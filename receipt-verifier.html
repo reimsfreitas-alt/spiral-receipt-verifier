@@ -70,6 +70,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chain-row span{font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
 .context-note{margin-top:10px;color:var(--mute);font-size:11px;line-height:1.5}
 #execution-context{margin-top:12px;max-height:180px}
+.scenario-warning{display:block;margin:14px 0 10px;padding:12px 14px;border:1px solid rgba(168,61,55,.72);background:rgba(168,61,55,.08);color:#ef9a91;font:10px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.055em;overflow-wrap:anywhere}
+.scenario-scope-note{margin:8px 0 0;color:var(--mute);font-size:11px;line-height:1.55}
+
 .key-status{background:var(--graphite);border-color:var(--line)}
 .key-status td{color:#d7c58d}
 .tries{display:none}
@@ -132,8 +135,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="chain-row"><b>Previous Hash</b><span id="proof-prev-hash">NOT PRESENT</span></div>
       <p class="context-note" id="proof-chain-note">No chain metadata loaded. Chain presence is distinct from a valid signature and external anchoring.</p>
       <div class="inspect-label" style="margin-top:16px">Banking / Treasury Scenario Context</div>
+      <div class="scenario-warning" id="scenario-trust-label" role="note">SYNTHETIC ILLUSTRATIVE PAYLOAD (NON-EXECUTED / UNANCHORED DEMO)</div>
       <pre id="execution-context">No scenario context loaded.</pre>
-      <p class="context-note">Synthetic scenario fields are separate from the SPU signed body and are not cryptographically attested or ledger-anchored.</p>
+      <p class="scenario-scope-note">The SPU signatures authenticate only the SPU demonstration receipt, never this banking/treasury illustration.</p>
+      <p class="context-note">Scenario metadata is synthetic and unsigned. It is not a bank instruction, settlement, transaction, customer record, or ledger anchor.</p>
     </article>
   </div>
 </section>
@@ -385,6 +390,9 @@ async function downloadAttestation() {
     result: lastInspection,
     proof_chain_context: activeDemoContext ? activeDemoContext.proof_chain : null,
     proof_chain_context_notice: activeDemoContext ? "Synthetic scenario metadata only; not part of the SPU signed body and not ledger-anchored." : "No external anchoring is asserted.",
+    scenario_context_authenticated: false,
+    scenario_context_status: activeDemoContext ? "SYNTHETIC_ILLUSTRATIVE_PAYLOAD_NON_EXECUTED_UNANCHORED_DEMO" : "NO_SCENARIO_CONTEXT",
+    signed_artifact_scope: "SPU demonstration receipt only; no banking or treasury execution is signed by this receipt.",
     receipt
   };
   const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
