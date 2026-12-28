@@ -18,7 +18,7 @@ function page() {
     document: { getElementById: element, createElement: element, createTextNode: element }
   });
   vm.runInContext(scripts[0], ctx);
-  vm.runInContext(scripts[1] + "\nglobalThis.api = { checkSigned, keys: TRUSTED };", ctx);
+  vm.runInContext(scripts[1] + "\nglobalThis.api = { checkSigned, inspectHybridReceipt, keys: TRUSTED };", ctx);
   return ctx.api;
 }
 
@@ -62,5 +62,34 @@ test("pins are explicit and do not overstate unconfigured PQC products", () => {
   assert.match(html, /<tr><th>SPU Protocol<\/th><td>pinned<\/td><td>pinned<\/td><\/tr>/);
   assert.match(html, /<tr><th>Compress<\/th><td>pinned<\/td><td>not pinned<\/td><\/tr>/);
   assert.match(html, /<tr><th>Exergy Cut<\/th><td>pinned<\/td><td>not pinned<\/td><\/tr>/);
-  assert.doesNotMatch(html, /FIPS 203|FIPS 204|FIPS 205|NIST-certified|certified by NIST/i);
+  assert.match(html, /ML-DSA-65 · NIST FIPS 204/);
+  assert.doesNotMatch(html, /NIST-certified|certified by NIST/i);
+});
+
+
+test("one-bit digest tamper independently invalidates SHA-256, Ed25519 and ML-DSA-65", async () => {
+  const api = page();
+  const intact = await api.inspectHybridReceipt(receipt);
+  assert.equal(intact.hash.valid, true);
+  assert.equal(intact.ed25519.valid, true);
+  assert.equal(intact.mldsa65.valid, true);
+
+  const tampered = JSON.parse(JSON.stringify(receipt));
+  const position = tampered.body_sha256.search(/[13579bdf]/);
+  assert.notEqual(position, -1);
+  const original = tampered.body_sha256;
+  tampered.body_sha256 = original.slice(0, position)
+    + String.fromCharCode(original.charCodeAt(position) ^ 1)
+    + original.slice(position + 1);
+
+  const result = await api.inspectHybridReceipt(tampered);
+  assert.equal(result.hash.valid, false);
+  assert.equal(result.ed25519.valid, false);
+  assert.equal(result.mldsa65.valid, false);
+});
+
+test("banking/treasury context is visibly untrusted and excluded from signed verification", () => {
+  assert.ok(html.includes("SYNTHETIC ILLUSTRATIVE PAYLOAD (NON-EXECUTED / UNANCHORED DEMO)"));
+  assert.ok(html.includes("scenario_context_authenticated: false"));
+  assert.ok(html.includes("The SPU signatures authenticate only the SPU demonstration receipt, never this banking/treasury illustration."));
 });

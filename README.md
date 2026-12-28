@@ -13,7 +13,7 @@ It recomputes SHA-256 over the canonical form of a receipt's `facts` (keys sorte
 node tamper.js
 ```
 
-Or download `verify.html`, open it in a browser and press a button or change one character. It runs offline.
+Or download `receipt-verifier.html` (the `verify.html` alias is retained), open it in a browser and load the canonical banking/treasury demonstration. The page embeds its verification code and pinned public keys; the browser makes no network calls. The banking/treasury context and chain fields are synthetic and are not represented as a real transaction or anchored ledger proof.
 
 The companion piece, a fail-closed gate for agent tool calls: [spiral-failclosed](https://github.com/reimsfreitas-alt/spiral-failclosed).
 

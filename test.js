@@ -47,3 +47,34 @@ test("CLI exit codes: 0 match, 1 mismatch, 2 usage", () => {
   const canon = run("--canonical", path.join(__dirname, "example-receipt.json")).stdout;
   assert.ok(canon.startsWith('{"entity_hash"') && !/\s/.test(canon.replace(/"[^"]*"/g, "")));
 });
+
+
+const verifierHtml = fs.readFileSync(path.join(__dirname, "receipt-verifier.html"), "utf8");
+
+test("institutional verifier exposes the offline audit controls and inspection panels", () => {
+  assert.ok(verifierHtml.includes("Load Canonical Banking/Treasury Execution Sample"));
+  assert.ok(verifierHtml.includes("Simulate 1-Bit Payload Tamper"));
+  assert.ok(verifierHtml.includes("Download Verification Attestation (.json)"));
+  assert.ok(verifierHtml.includes("Canonical JCS Payload"));
+  assert.ok(verifierHtml.includes("100% Air-Gapped Browser Verification — Zero Network Calls"));
+  assert.ok(verifierHtml.includes("NIST FIPS 204"));
+});
+
+test("institutional verifier remains self-contained and blocks external resources", () => {
+  assert.match(verifierHtml, /Content-Security-Policy[^>]*default-src 'none'/i);
+  assert.doesNotMatch(verifierHtml, /<script\b[^>]*\bsrc\s*=/i);
+  assert.doesNotMatch(verifierHtml, /<link\b[^>]*\bhref\s*=/i);
+});
+
+test("one-bit tamper reports independent hash and hybrid signature failures", () => {
+  assert.ok(verifierHtml.includes("charCodeAt(index) ^ 1"));
+  assert.ok(verifierHtml.includes("HASH MISMATCH"));
+  assert.ok(verifierHtml.includes("ED25519 INVALID"));
+  assert.ok(verifierHtml.includes("ML-DSA-65 INVALID"));
+});
+
+test("banking/treasury chain context is clearly marked synthetic and unanchored", () => {
+  assert.ok(verifierHtml.includes("DEMONSTRATION_ONLY_NOT_EXECUTED"));
+  assert.ok(verifierHtml.includes("SYNTHETIC_GENESIS_PLACEHOLDER_NOT_LEDGER_ANCHORED"));
+  assert.ok(verifierHtml.includes("not part of the SPU signed body and not ledger-anchored"));
+});
