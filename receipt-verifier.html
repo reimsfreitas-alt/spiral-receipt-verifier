@@ -121,7 +121,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <article class="inspect-card">
       <div class="inspect-label">Independent Signature Results</div>
       <div class="status-grid">
-        <div class="status-item" id="ed-status" data-state="unknown"><b>Ed25519 · Classical</b><span>NOT CHECKED</span></div>
+        <div class="status-item" id="ed-status" data-state="unknown"><b>Ed25519 · Classical Curve25519</b><span>NOT CHECKED</span></div>
         <div class="status-item" id="pq-status" data-state="unknown"><b>ML-DSA-65 · NIST FIPS 204</b><span>NOT CHECKED</span></div>
       </div>
       <div class="fail-closed" id="fail-closed" role="alert" aria-live="assertive"></div>
@@ -307,9 +307,9 @@ async function updateInspection(r, mine) {
       setInspectionStatus("ed-status", result.ed25519.valid === true ? "VALID" : result.ed25519.valid === false ? "INVALID" : "NOT VERIFIED", result.ed25519.valid === true ? "valid" : result.ed25519.valid === false ? "invalid" : "unknown");
       setInspectionStatus("pq-status", result.mldsa65.valid === true ? "VALID" : result.mldsa65.valid === false ? "INVALID" : "NOT VERIFIED", result.mldsa65.valid === true ? "valid" : result.mldsa65.valid === false ? "invalid" : "unknown");
       const failed = [];
-      if (!result.hash.valid) failed.push("HASH MISMATCH");
       if (result.ed25519.valid === false) failed.push("ED25519 INVALID");
       if (result.mldsa65.valid === false) failed.push("ML-DSA-65 INVALID");
+      if (!result.hash.valid) failed.push("HASH MISMATCH");
       const fail = $("fail-closed");
       if (failed.length) {
         fail.textContent = "FAIL-CLOSED: " + failed.join(" | ");
