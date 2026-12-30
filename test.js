@@ -4,6 +4,8 @@ const assert = require("node:assert");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
+const vm = require("node:vm");
+const { webcrypto } = require("node:crypto");
 const { verify } = require("./verify");
 
 const example = JSON.parse(fs.readFileSync(path.join(__dirname, "example-receipt.json"), "utf8"));
@@ -56,7 +58,8 @@ test("institutional verifier exposes the offline audit controls and inspection p
   assert.ok(verifierHtml.includes("Simulate 1-Bit Signed-Header Tamper"));
   assert.ok(verifierHtml.includes("Download Verification Attestation (.json)"));
   assert.ok(verifierHtml.includes("Canonical JCS Payload"));
-  assert.ok(verifierHtml.includes("100% Client-Side Air-Gapped Verification · No Network Calls · Zero Data Leakage"));
+  assert.ok(verifierHtml.includes("Local Offline Verification — No Outbound Network Calls During Verification"));
+  assert.doesNotMatch(verifierHtml, /Zero Data Leakage/i);
   assert.ok(verifierHtml.includes("NIST FIPS 204"));
 });
 
@@ -77,4 +80,59 @@ test("banking/treasury chain context is clearly marked synthetic and unanchored"
   assert.ok(verifierHtml.includes("DEMONSTRATION_ONLY_NOT_EXECUTED"));
   assert.ok(verifierHtml.includes("SYNTHETIC_GENESIS_PLACEHOLDER_NOT_LEDGER_ANCHORED"));
   assert.ok(verifierHtml.includes("not part of the SPU signed body and not ledger-anchored"));
+});
+
+
+function loadBrowserHybridVerifier() {
+  const scripts = [...verifierHtml.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => match[1]);
+  assert.equal(scripts.length, 2, "the standalone verifier must retain its embedded crypto library and application script");
+  const appScript = scripts[1];
+  const domBootstrap = appScript.indexOf('const $ = (id) => document.getElementById(id);');
+  assert.notEqual(domBootstrap, -1, "expected the browser DOM bootstrap boundary");
+  const sandbox = {
+    crypto: webcrypto,
+    TextEncoder,
+    Uint8Array,
+    ArrayBuffer,
+    atob,
+    console,
+  };
+  vm.runInNewContext(scripts[0], sandbox, { timeout: 15000, filename: "receipt-verifier-crypto.js" });
+  vm.runInNewContext(
+    appScript.slice(0, domBootstrap) + "\nglobalThis.__receiptVerifierTest = { canonical, checkSigned, inspectHybridReceipt };\n",
+    sandbox,
+    { timeout: 15000, filename: "receipt-verifier-app.js" },
+  );
+  return sandbox.__receiptVerifierTest;
+}
+
+test("browser verifier validates the pinned production hybrid receipt and rejects a one-byte signed-header tamper", async () => {
+  const receipt = JSON.parse(fs.readFileSync(path.join(__dirname, "receipts", "spu-production-demonstration.json"), "utf8"));
+  const verifier = loadBrowserHybridVerifier();
+
+  // The receipt's digest is recomputed from canonical JCS body bytes before signatures are trusted.
+  const canonicalReceiptBody = verifier.canonical(receipt.body);
+  assert.equal(canonicalReceiptBody.startsWith("{"), true);
+  assert.equal(canonicalReceiptBody, verifier.canonical(Object.fromEntries(Object.entries(receipt.body).reverse())));
+  assert.equal(verifier.canonical({ z: 1, a: { b: 2, a: 3 } }), '{"a":{"a":3,"b":2},"z":1}');
+
+  const accepted = await verifier.checkSigned(receipt);
+  assert.equal(accepted.ok, true, accepted.why);
+  assert.match(accepted.why, /Both signatures checked: Ed25519 and ML-DSA-65/);
+
+  const independent = await verifier.inspectHybridReceipt(receipt);
+  assert.equal(independent.hash.valid, true);
+  assert.equal(independent.ed25519.valid, true);
+  assert.equal(independent.mldsa65.valid, true);
+  assert.equal(independent.key_source, "PINNED");
+
+  // Change exactly one ASCII byte in the signed header's digest claim.
+  const tampered = clone(receipt);
+  tampered.body_sha256 = (tampered.body_sha256[0] === "0" ? "1" : "0") + tampered.body_sha256.slice(1);
+  const rejected = await verifier.checkSigned(tampered);
+  assert.equal(rejected.ok, false, "a modified signed header must never be accepted");
+  const tamperedInspection = await verifier.inspectHybridReceipt(tampered);
+  assert.equal(tamperedInspection.hash.valid, false);
+  assert.equal(tamperedInspection.ed25519.valid, false);
+  assert.equal(tamperedInspection.mldsa65.valid, false);
 });
